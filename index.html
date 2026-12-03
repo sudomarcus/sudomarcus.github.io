@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resurgence</title>
-<meta name="description" content="Resurgence is a total conversion mod that turns Pavlov VR into an extraction shooter. Free to play.">
+<meta name="description" content="Resurgence is a total conversion mod that turns Pavlov VR into an extraction shooter.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Resurgence">
@@ -65,7 +65,7 @@
 	*, ::before, ::after { box-sizing: border-box; }
 	html {
 		background: #000;
-		scroll-padding-top: 7.5rem; /* keeps keyboard focus clear of the title bar */
+		scroll-padding-top: calc(7.5rem - var(--u)); /* keeps keyboard focus clear of the title bar */
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 	}
@@ -111,13 +111,15 @@
 	.btn svg { flex: none; width: 1.25rem; height: 1.25rem; fill: currentColor; }
 	.sprite { display: none; }
 
-	/* Title bar. It stays at the top of the window, and its lower edge fades
-	   from black to clear, so the page dissolves under it instead of meeting
-	   a hard line. Clicks pass straight through it. The space above the
-	   wordmark equals the space below it, down to the gallery. */
+	/* Title bar. Its lower edge fades from black to clear, so the page
+	   dissolves under it instead of meeting a hard line. Clicks pass
+	   straight through it. At the top of the page the space above the
+	   wordmark equals the space below it, down to the gallery. On scrolling,
+	   the bar rises by one unit before it holds, so the wordmark sits closer
+	   to the top of the window once it is acting as a title bar. */
 	.top {
 		position: sticky;
-		top: 0;
+		top: calc(-1 * var(--u));
 		z-index: 2;
 		padding: calc(2 * var(--u)) var(--u);
 		text-align: center;
@@ -148,13 +150,16 @@
 	/* Screenshot gallery: a native horizontal scroller, one slide per snap.
 	   Swipe it, drag it with the mouse, or use the dots.
 
-	   It reaches a little past the picture on both sides ("reach"). A slide
-	   leaving the picture's place crosses that reach, where it blurs and
-	   fades out, instead of being cut off at an edge. The scroller is also
-	   taller than the pictures ("room"), only so their glow has space. */
+	   It reaches past the picture on both sides ("reach"): as far as the
+	   window allows, up to twelve units. A slide leaving the picture's place
+	   crosses that reach, where it blurs and dissolves, instead of being cut
+	   off at an edge. The scroller is also taller than the pictures
+	   ("room"), only so their glow has space. Slides sit one reach apart
+	   ("gap"), which keeps the ones on either side out of sight. */
 	.gallery {
-		--reach: clamp(var(--u), (100vw - 45rem) / 2, 6 * var(--u));
+		--reach: clamp(var(--u), (100vw - 45rem) / 2, 12 * var(--u));
 		--room: calc(6 * var(--u));
+		--gap: var(--reach);
 		position: relative;
 		width: 100%;
 		/* The cursor belongs to this frame, which stays put, and not to the
@@ -165,7 +170,7 @@
 	.shots {
 		position: relative;
 		display: flex;
-		gap: calc(var(--reach) / 2);
+		gap: var(--gap);
 		margin: calc(-1 * var(--room)) calc(-1 * var(--reach));
 		padding: var(--room) var(--reach);
 		overflow: auto hidden;
@@ -208,12 +213,15 @@
 		filter: blur(56px) saturate(1.8) brightness(1.5);
 		opacity: .7;
 	}
-	/* The blur beside the picture, growing stronger towards the outer edge. */
+	/* The blur beside the picture. It builds over the inner half of the reach
+	   and holds over the outer half, so a slide has gone soft well before it
+	   has faded out. The strips are a little taller than the pictures, which
+	   lets the blur spread past their top and bottom edges. */
 	.gallery::before, .gallery::after {
 		content: "";
 		position: absolute;
-		top: 0;
-		bottom: 0;
+		top: calc(-2 * var(--u));
+		bottom: calc(-2 * var(--u));
 		z-index: 1;
 		width: var(--reach);
 		-webkit-backdrop-filter: blur(12px);
@@ -222,19 +230,27 @@
 	}
 	.gallery::before {
 		right: 100%;
-		-webkit-mask-image: linear-gradient(to left, var(--ease));
-		mask-image: linear-gradient(to left, var(--ease));
+		-webkit-mask:
+			linear-gradient(to left, var(--ease)) right / 50% 100% no-repeat,
+			linear-gradient(#000 0 0) left / calc(50% + 1px) 100% no-repeat;
+		mask:
+			linear-gradient(to left, var(--ease)) right / 50% 100% no-repeat,
+			linear-gradient(#000 0 0) left / calc(50% + 1px) 100% no-repeat;
 	}
 	.gallery::after {
 		left: 100%;
-		-webkit-mask-image: linear-gradient(to right, var(--ease));
-		mask-image: linear-gradient(to right, var(--ease));
+		-webkit-mask:
+			linear-gradient(to right, var(--ease)) left / 50% 100% no-repeat,
+			linear-gradient(#000 0 0) right / calc(50% + 1px) 100% no-repeat;
+		mask:
+			linear-gradient(to right, var(--ease)) left / 50% 100% no-repeat,
+			linear-gradient(#000 0 0) right / calc(50% + 1px) 100% no-repeat;
 	}
 	/* Everything after the gallery sits above its glow, not under it. */
 	.stack > * { position: relative; }
-	/* Keyboard focus goes round the picture, not the scroller's larger box. */
+	/* Keyboard focus goes round the picture's place, not the scroller's larger box. */
 	.shots:focus-visible { outline: none; }
-	.shots:focus-visible picture { outline: 2px solid #fff; outline-offset: 3px; }
+	.gallery:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
 	/* Set by the script while it moves the gallery itself (a mouse drag, or the
 	   glide to a slide): snapping would fight it, so it waits until the end. */
 	.shots.unsnapped { scroll-snap-type: none; }
@@ -246,27 +262,41 @@
 
 	/* A restrained Cover Flow: as a slide leaves the centre it swings away
 	   slightly and dims, and its glow dims with it; the next one does the
-	   reverse. Slides waiting just outside (the first and last 6% of the way)
-	   are invisible. The animation is driven by the scroll position itself,
-	   so it follows a finger or the mouse exactly. Browsers without
+	   reverse. The animation is driven by the scroll position itself, so it
+	   follows a finger or the mouse exactly.
+
+	   Each slide's animation runs from its resting place on one side of the
+	   picture (0%), through the centre (50%), to its resting place on the
+	   other side (100%), so moving on by one slide is exactly half of it.
+	   A resting neighbour is invisible, which lets the slides sit closer
+	   together than a full reach, and it ignores the pointer, so the empty
+	   space beside the picture isn't clickable. Browsers without
 	   scroll-driven animations simply slide. */
 	@supports (animation-timeline: view()) {
-		.shots picture { view-timeline: --slide inline; }
+		.gallery { --gap: min(var(--reach) / 2, 3 * var(--u)); }
+		.shots picture {
+			view-timeline: --slide inline;
+			view-timeline-inset: calc(var(--reach) - var(--gap));
+			animation: hold linear both;
+			animation-timeline: --slide;
+		}
 		.shots img { animation: turn linear both; animation-timeline: --slide; }
 		.shots picture::before { animation: light linear both; animation-timeline: --slide; }
 	}
 	@keyframes turn {
 		0% { transform: perspective(60rem) rotateY(20deg) scale(.86); opacity: 0; }
-		6% { opacity: 0; }
-		20% { opacity: .7; }
+		14% { opacity: .7; }
 		50% { transform: perspective(60rem) rotateY(0deg) scale(1); opacity: 1; }
-		80% { opacity: .7; }
-		94% { opacity: 0; }
+		86% { opacity: .7; }
 		100% { transform: perspective(60rem) rotateY(-20deg) scale(.86); opacity: 0; }
 	}
 	@keyframes light {
-		0%, 6%, 94%, 100% { opacity: 0; }
+		0%, 100% { opacity: 0; }
 		50% { opacity: .7; }
+	}
+	@keyframes hold {
+		0%, 100% { pointer-events: none; }
+		1%, 99% { pointer-events: auto; }
 	}
 
 	/* One dot per screenshot, added by the script. Each is a 5px dot inside a
@@ -297,16 +327,16 @@
 
 	.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) / 2); width: 100%; }
 
-	/* Tier cards, the same at every width: name on the left and price on the
-	   right of one line, then the outfits, what's included, and the button. */
+	/* Tier cards: name on the left and price on the right of one line, then
+	   the outfits and what's included. The button sits in the bottom right
+	   corner, its label on the same line as the last thing in the list. */
 	.tiers { display: grid; gap: calc(var(--u) / 2); width: 100%; text-align: left; }
 	.tier {
 		display: grid;
 		grid-template:
 			"name  price"
 			"skins skins"
-			"perks perks"
-			"buy   buy"
+			"perks buy"
 			/ minmax(0, 1fr) auto;
 		gap: calc(var(--u) / 2) var(--u);
 		padding: var(--u);
@@ -314,18 +344,29 @@
 	}
 	.tier h3 { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) / 3); }
 	.tag { padding: 0 calc(var(--u) / 4); font: 400 var(--text)/1.5 var(--font); background: var(--fg); color: #000; }
-	.price { grid-area: price; }
+	.price { grid-area: price; justify-self: end; }
 	.tier h3, .price { align-self: baseline; }
 	.skins { grid-area: skins; display: flex; flex-wrap: wrap; gap: calc(var(--u) / 2); min-height: 2.5rem; }
 	.skins img { width: auto; height: 2.5rem; }
 	.perks { grid-area: perks; }
-	.tier .btn { grid-area: buy; margin-top: calc(var(--u) / 2); }
+	.tier .btn { grid-area: buy; width: calc(7 * var(--u)); }
+	/* "end" is for browsers that can't line up last lines; they line up bottom edges. */
+	.perks, .tier .btn { align-self: end; align-self: last baseline; }
 
-	/* Narrower than the full column: tighten the unit and stack the three
-	   link buttons. */
+	/* Narrower than the full column: tighten the unit, stack the three link
+	   buttons, and give each tier's button the full width below its list. */
 	@media (max-width: 767px) {
 		:root { --u: 1.25rem; }
 		.links { grid-template-columns: minmax(0, 1fr); }
+		.tier {
+			grid-template:
+				"name  price"
+				"skins skins"
+				"perks perks"
+				"buy   buy"
+				/ minmax(0, 1fr) auto;
+		}
+		.tier .btn { width: auto; margin-top: calc(var(--u) / 2); }
 	}
 </style>
 <script>
@@ -418,13 +459,13 @@
 		<div class="links">
 			<a class="btn" href="https://www.youtube.com/playlist?list=PLPOgUvtuOsWk" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#youtube"/></svg>YouTube Videos</a>
 			<a class="btn" href="https://mod.io/g/pavlov/m/resurgence" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#modio"/></svg>Mod.io Page</a>
-			<a class="btn" href="https://discord.com/invite/Qd34GHK3sp" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#discord"/></svg>Discord</a>
+			<a class="btn" href="https://discord.com/invite/Qd34GHK3sp" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#discord"/></svg>Discord Server</a>
 		</div>
 	</div>
 
 	<section class="stack" aria-labelledby="tiers">
 		<h2 id="tiers">Premium Tiers</h2>
-		<p class="dim">Resurgence is free to play. Support the project and get exclusive <span class="nowrap">in-game</span> skins and perks. One-time purchase, no subscriptions.</p>
+		<p class="dim">Support the project and get exclusive <span class="nowrap">in-game</span> skins and perks.<br>One-time purchase, no subscriptions.</p>
 
 		<ul class="tiers">
 			<li class="tier">

@@ -16,7 +16,7 @@ then visit <http://localhost:4173>.
 
 ## Deploy
 
-The site is published with GitHub Pages at <https://sudomarcus.github.io>. Push to `main` and the live site updates a minute or two later. GitHub serves the repository as it is; the empty `.nojekyll` file tells it to skip its own site builder.
+The site is published with GitHub Pages at <https://resurgence.live>. Push to `main` and the live site updates a minute or two later. GitHub serves the repository as it is; the empty `.nojekyll` file tells it to skip its own site builder, and the `CNAME` file holds the domain (<https://sudomarcus.github.io> forwards to it).
 
 `og:image` in `index.html` holds the full address of `og.jpg`, because some apps only show link previews when that address is complete. If the site moves to another domain, change it there.
 

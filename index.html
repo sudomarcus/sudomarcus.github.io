@@ -38,20 +38,25 @@
 	}
 
 	/* The whole page is built from the values below.
-	   Colour: one for text, one for supporting text.
-	   Type:   everything is "text" (regular), except the section heading
-	           and the prices, which are "display" (bold), and the wordmark.
-	   Space:  blocks sit one unit apart, items in a group half a unit,
-	           sections four units. */
+	   Colour: one for text, one for supporting text, one for every line.
+	   Type:   everything is "text" (regular). The headings are bold and step
+	           up from it: tier names and prices 1.25x, the section heading
+	           1.5x, the wordmark 2x.
+	   Space:  blocks sit one unit apart and items in a group half a unit.
+	           Sections are split by a hairline with equal space either side. */
 	:root {
 		--font: "Stratum Fallback", Arial, sans-serif;
 		--fg: #f2f2f2;
 		--dim: #a8a8a8;
-		--line: rgb(255 255 255 / .14);
+		--line: #454545;
 		--text: 1.125rem;     /* 18px */
+		--title: 1.40625rem;  /* 22.5px */
 		--display: 1.6875rem; /* 27px */
 		--logo: 2.25rem;      /* 36px */
 		--u: 1.5rem;          /* 24px */
+		/* Every fade to black on the page follows this one curve, clear to
+		   solid. It eases in and out; a straight ramp looks like a hard edge. */
+		--ease: transparent, rgb(0 0 0 / .028) 10%, rgb(0 0 0 / .104) 20%, rgb(0 0 0 / .216) 30%, rgb(0 0 0 / .352) 40%, rgb(0 0 0 / .500) 50%, rgb(0 0 0 / .648) 60%, rgb(0 0 0 / .784) 70%, rgb(0 0 0 / .896) 80%, rgb(0 0 0 / .972) 90%, #000;
 		color-scheme: dark;
 	}
 	/* Set by the script below once Stratum 2 has loaded. */
@@ -66,6 +71,7 @@
 	}
 	body {
 		margin: 0;
+		overflow-x: clip;
 		font: 400 var(--text)/1.5 var(--font);
 		color: var(--fg);
 		cursor: default;
@@ -79,6 +85,8 @@
 	img { display: block; pointer-events: none; }
 	a { -webkit-user-drag: none; }
 	:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+	.dim { color: var(--dim); }
+	.nowrap { white-space: nowrap; }
 
 	.btn {
 		display: inline-flex;
@@ -95,7 +103,7 @@
 		   "padding-box" keeps the fill out from under the border, so all four
 		   edges are the same flat 1px line. */
 		background: linear-gradient(rgb(255 255 255 / .086), rgb(255 255 255 / .027) 42%, transparent 72%) padding-box #161616;
-		border: 1px solid #454545;
+		border: 1px solid var(--line);
 		transition: background-color .15s, border-color .15s;
 	}
 	.btn:hover { background-color: #242424; border-color: #666; }
@@ -105,69 +113,130 @@
 
 	/* Title bar. It stays at the top of the window, and its lower edge fades
 	   from black to clear, so the page dissolves under it instead of meeting
-	   a hard line. Clicks pass straight through it. */
+	   a hard line. Clicks pass straight through it. The space above the
+	   wordmark equals the space below it, down to the gallery. */
 	.top {
 		position: sticky;
 		top: 0;
-		z-index: 1;
-		padding: var(--u) var(--u) calc(2 * var(--u));
+		z-index: 2;
+		padding: calc(2 * var(--u)) var(--u);
 		text-align: center;
-		background: linear-gradient(#000 calc(100% - 2 * var(--u)), transparent);
+		/* Solid black down to the wordmark, then the fade over the space below it. */
+		background:
+			linear-gradient(#000 0 0) top / 100% calc(100% - 2 * var(--u) + 1px) no-repeat,
+			linear-gradient(to top, var(--ease)) bottom / 100% calc(2 * var(--u)) no-repeat;
 		pointer-events: none;
 	}
-	.logo, h2, .price { font-weight: 700; line-height: 1.2; }
+	.logo, h2, .tier h3, .price { font-weight: 700; line-height: 1.2; }
+	/* Trim these two to their capital letters, so the space around them is
+	   exactly what it looks like. The numbers come from Stratum 2's own
+	   measurements, and the fallback font is set up with the same ones, so
+	   nothing moves when the real font arrives. */
+	.logo, h2 { line-height: 1; margin-block: -.2256em -.1077em; }
 	.logo { font-size: var(--logo); text-transform: uppercase; }
-	h2, .price { font-size: var(--display); }
-	.dim { color: var(--dim); }
+	h2 { font-size: var(--display); }
+	.tier h3, .price { font-size: var(--title); }
 
-	main {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: calc(4 * var(--u));
-		max-width: calc(45rem + 2 * var(--u));
-		margin: 0 auto;
-		padding: 0 var(--u);
-		text-align: center;
-	}
+	main, footer { width: min(45rem, 100% - 2 * var(--u)); margin-inline: auto; text-align: center; }
+	main { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
 	.stack { display: flex; flex-direction: column; align-items: center; gap: var(--u); }
 	h1, p { text-wrap: balance; }
-	.nowrap { white-space: nowrap; }
+	/* The hairlines between sections: each sits midway in its gap. */
+	main > section { padding-top: calc(2 * var(--u)); border-top: 1px solid var(--line); }
+	footer { margin-top: var(--u); padding: var(--u) 0 calc(2 * var(--u)); border-top: 1px solid var(--line); }
 
-	/* Screenshot gallery. Behind the frame sits a blurred copy of the current
-	   screenshot, so the picture appears to light the black around it. */
-	.gallery { position: relative; width: 100%; }
-	.gallery::before {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: var(--glow) center / cover;
-		filter: blur(56px) saturate(1.8) brightness(1.5);
-		opacity: 0;
-		transition: opacity .8s, background-image .6s;
-		pointer-events: none;
+	/* Screenshot gallery: a native horizontal scroller, one slide per snap.
+	   Swipe it, drag it with the mouse, or use the dots.
+
+	   It reaches a little past the picture on both sides ("reach"). A slide
+	   leaving the picture's place crosses that reach, where it blurs and
+	   fades out, instead of being cut off at an edge. The scroller is also
+	   taller than the pictures ("room"), only so their glow has space. */
+	.gallery {
+		--reach: clamp(var(--u), (100vw - 45rem) / 2, 6 * var(--u));
+		--room: calc(6 * var(--u));
+		position: relative;
+		width: 100%;
+		/* The cursor belongs to this frame, which stays put, and not to the
+		   slides, so it doesn't flicker as they pass under the pointer. */
+		cursor: grab;
 	}
-	.gallery.lit::before { opacity: .7; }
-
-	/* The frame itself is a native horizontal scroller, one slide per snap:
-	   swipe it, drag it with the mouse, or use the dots. */
+	.gallery.dragging { cursor: grabbing; }
 	.shots {
 		position: relative;
 		display: flex;
-		aspect-ratio: 16 / 9;
+		gap: calc(var(--reach) / 2);
+		margin: calc(-1 * var(--room)) calc(-1 * var(--reach));
+		padding: var(--room) var(--reach);
 		overflow: auto hidden;
 		overscroll-behavior-x: contain;
+		scroll-padding-inline: var(--reach);
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		border: 1px solid var(--line);
-		background: #000;
-		cursor: grab;
+		/* Fully visible over the picture's place, fading out across each reach. */
+		-webkit-mask:
+			linear-gradient(to right, var(--ease)) left / var(--reach) 100% no-repeat,
+			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--reach) + 2px) 100% no-repeat,
+			linear-gradient(to left, var(--ease)) right / var(--reach) 100% no-repeat;
+		mask:
+			linear-gradient(to right, var(--ease)) left / var(--reach) 100% no-repeat,
+			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--reach) + 2px) 100% no-repeat,
+			linear-gradient(to left, var(--ease)) right / var(--reach) 100% no-repeat;
+		pointer-events: none; /* the frame and the pictures respond, not the space around them */
 	}
 	.shots::-webkit-scrollbar { display: none; }
-	.shots picture { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
-	.shots img { width: 100%; height: 100%; object-fit: cover; }
-	/* Set by the script during a mouse drag: the mouse leads, so no snapping
-	   or easing until it lets go. */
-	.shots.dragging { scroll-behavior: auto; cursor: grabbing; }
+	.shots picture {
+		position: relative;
+		isolation: isolate;
+		flex: none;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+		pointer-events: auto;
+	}
+	.shots img { width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); }
+	/* The glow: a blurred copy of the slide's own picture, behind it, so the
+	   picture appears to light the black around it and takes its light along
+	   when it moves. The script supplies the image. */
+	.shots picture::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: var(--glow) center / cover;
+		filter: blur(56px) saturate(1.8) brightness(1.5);
+		opacity: .7;
+	}
+	/* The blur beside the picture, growing stronger towards the outer edge. */
+	.gallery::before, .gallery::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 1;
+		width: var(--reach);
+		-webkit-backdrop-filter: blur(12px);
+		backdrop-filter: blur(12px);
+		pointer-events: none;
+	}
+	.gallery::before {
+		right: 100%;
+		-webkit-mask-image: linear-gradient(to left, var(--ease));
+		mask-image: linear-gradient(to left, var(--ease));
+	}
+	.gallery::after {
+		left: 100%;
+		-webkit-mask-image: linear-gradient(to right, var(--ease));
+		mask-image: linear-gradient(to right, var(--ease));
+	}
+	/* Everything after the gallery sits above its glow, not under it. */
+	.stack > * { position: relative; }
+	/* Keyboard focus goes round the picture, not the scroller's larger box. */
+	.shots:focus-visible { outline: none; }
+	.shots:focus-visible picture { outline: 2px solid #fff; outline-offset: 3px; }
+	/* Set by the script while it moves the gallery itself (a mouse drag, or the
+	   glide to a slide): snapping would fight it, so it waits until the end. */
 	.shots.unsnapped { scroll-snap-type: none; }
 	/* The first screenshot is the first thing people see, so nothing may
 	   compete with its download: the other slides and the outfit icons are
@@ -175,64 +244,88 @@
 	.js:not(.ready) .shots picture + picture,
 	.js:not(.ready) .skins img { display: none; }
 
-	@media (prefers-reduced-motion: no-preference) {
-		.shots { scroll-behavior: smooth; }
-		/* A restrained Cover Flow: a slide swings away slightly and dims as it
-		   leaves the centre, and the next swings in. The animation is driven
-		   by the scroll position itself, so it follows a finger or the mouse
-		   exactly. Browsers without scroll-driven animations simply slide. */
-		@supports (animation-timeline: view()) {
-			.shots picture { view-timeline: --slide inline; }
-			.shots img { animation: turn linear both; animation-timeline: --slide; }
-		}
+	/* A restrained Cover Flow: as a slide leaves the centre it swings away
+	   slightly and dims, and its glow dims with it; the next one does the
+	   reverse. Slides waiting just outside (the first and last 6% of the way)
+	   are invisible. The animation is driven by the scroll position itself,
+	   so it follows a finger or the mouse exactly. Browsers without
+	   scroll-driven animations simply slide. */
+	@supports (animation-timeline: view()) {
+		.shots picture { view-timeline: --slide inline; }
+		.shots img { animation: turn linear both; animation-timeline: --slide; }
+		.shots picture::before { animation: light linear both; animation-timeline: --slide; }
 	}
 	@keyframes turn {
-		0% { transform: perspective(60rem) rotateY(20deg) scale(.9); opacity: .6; }
+		0% { transform: perspective(60rem) rotateY(20deg) scale(.86); opacity: 0; }
+		6% { opacity: 0; }
+		20% { opacity: .7; }
 		50% { transform: perspective(60rem) rotateY(0deg) scale(1); opacity: 1; }
-		100% { transform: perspective(60rem) rotateY(-20deg) scale(.9); opacity: .6; }
+		80% { opacity: .7; }
+		94% { opacity: 0; }
+		100% { transform: perspective(60rem) rotateY(-20deg) scale(.86); opacity: 0; }
+	}
+	@keyframes light {
+		0%, 6%, 94%, 100% { opacity: 0; }
+		50% { opacity: .7; }
 	}
 
-	/* One dot per screenshot, added by the script. Each is a 24px target
-	   around a 6px dot; the negative margin lets the visible dots sit exactly
-	   one unit from the blocks around them. */
-	.dots { display: flex; height: 24px; margin-block: -9px; }
+	/* One dot per screenshot, added by the script. Each is a 5px dot inside a
+	   larger target that is easier to hit; the negative margin lets the
+	   visible dots sit exactly one unit from the blocks around them. */
+	.dots { display: flex; height: 24px; margin-block: -9.5px; }
 	.dots button {
 		width: 24px;
 		height: 24px;
 		padding: 0;
 		border: 0;
-		background: radial-gradient(circle, currentColor 3px, transparent 3.5px);
+		background: radial-gradient(circle, currentColor 2.5px, transparent 3px);
 		color: #3a3a3a;
 		cursor: pointer;
 		transition: color .2s;
 	}
-	.dots button:hover { color: var(--dim); }
+	/* With a mouse the dots can sit closer together. On touch screens they only
+	   show where you are: swiping moves the gallery, and small dots are easy
+	   to tap by mistake. */
+	@media (pointer: fine) {
+		.dots button { width: 20px; }
+	}
+	@media (pointer: coarse) {
+		.dots { pointer-events: none; }
+	}
+	.dots button:not([aria-current]):hover { color: var(--dim); }
 	.dots [aria-current] { color: var(--fg); }
 
 	.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) / 2); width: 100%; }
 
+	/* Tier cards, the same at every width: name on the left and price on the
+	   right of one line, then the outfits, what's included, and the button. */
 	.tiers { display: grid; gap: calc(var(--u) / 2); width: 100%; text-align: left; }
 	.tier {
 		display: grid;
-		grid-template-columns: calc(7.5 * var(--u)) minmax(0, 1fr) calc(6 * var(--u));
-		align-items: center;
-		gap: var(--u);
+		grid-template:
+			"name  price"
+			"skins skins"
+			"perks perks"
+			"buy   buy"
+			/ minmax(0, 1fr) auto;
+		gap: calc(var(--u) / 2) var(--u);
 		padding: var(--u);
 		border: 1px solid var(--line);
 	}
-	.tier h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) / 3); }
-	.tag { padding: 0 calc(var(--u) / 4); background: var(--fg); color: #000; }
-	.skins { display: flex; gap: calc(var(--u) / 4); min-height: 2.5rem; margin-bottom: calc(var(--u) / 2); }
-	.skins img { width: 2.5rem; height: auto; min-width: 0; }
+	.tier h3 { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) / 3); }
+	.tag { padding: 0 calc(var(--u) / 4); font: 400 var(--text)/1.5 var(--font); background: var(--fg); color: #000; }
+	.price { grid-area: price; }
+	.tier h3, .price { align-self: baseline; }
+	.skins { grid-area: skins; display: flex; flex-wrap: wrap; gap: calc(var(--u) / 2); min-height: 2.5rem; }
+	.skins img { width: auto; height: 2.5rem; }
+	.perks { grid-area: perks; }
+	.tier .btn { grid-area: buy; margin-top: calc(var(--u) / 2); }
 
-	footer { margin-top: var(--u); padding: 0 var(--u) calc(2 * var(--u)); text-align: center; }
-
-	/* Narrower than the full column: tighten the unit, stack the three link
-	   buttons, and stack each tier (name and price, contents, then its button). */
+	/* Narrower than the full column: tighten the unit and stack the three
+	   link buttons. */
 	@media (max-width: 767px) {
 		:root { --u: 1.25rem; }
-		.links, .tier { grid-template-columns: minmax(0, 1fr); }
-		.tier-head { display: flex; align-items: center; justify-content: space-between; }
+		.links { grid-template-columns: minmax(0, 1fr); }
 	}
 </style>
 <script>
@@ -260,12 +353,14 @@
 </head>
 <body>
 
-<!-- Icons: drawn once here, placed in the buttons with <use>. -->
+<!-- Icons: drawn once here, placed in the buttons with <use>. The first three
+     are the YouTube, mod.io and Discord logos; the cart is from Bootstrap
+     Icons (MIT licence). -->
 <svg class="sprite" aria-hidden="true">
 	<symbol id="youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
 	<symbol id="modio" viewBox="0 0 318 331"><path d="M256 154C245 154 234 152 224 149C223 156 222 162 222 168C222 179 223 190 226 200C197 204 172 218 153 238C141 226 127 217 112 210C105 233 91 253 72 267C99 273 119 297 119 326L119 326L119 326C132 329 145 331 159 331C169 331 178 330 188 328C188 328 188 328 188 328C189 296 215 271 248 271C259 271 269 274 278 279C280 278 281 277 282 275C296 259 307 241 314 220C314 220 314 220 314 220C298 209 287 191 287 169C287 162 288 155 290 149C279 152 268 154 256 154ZM285 61C283 63 280 64 277 65C271 67 265 68 258 68C225 68 198 41 198 8C198 8 198 7 198 7C198 7 198 7 198 7C186 4 172 2 159 2C149 2 140 3 130 4C130 4 130 5 130 5C129 36 102 62 70 62C59 62 48 59 39 53C39 53 39 53 39 53C23 70 11 90 3 113C3 113 3 113 3 113C20 124 31 142 31 163C31 185 19 204 2 215L2 215C2 215 2 215 2 215C8 236 19 255 33 272C60 257 81 233 92 204C92 204 92 204 92 203C97 190 100 176 100 161C100 151 98 141 96 131C123 126 146 113 164 94C181 112 203 125 228 131C228 131 229 131 229 131C238 133 247 134 256 134C277 134 297 128 314 119C315 119 315 118 316 118C310 97 299 78 285 61Z"/></symbol>
 	<symbol id="discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol>
-	<symbol id="cart" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+	<symbol id="cart" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></symbol>
 </svg>
 
 <header class="top">
@@ -333,59 +428,47 @@
 
 		<ul class="tiers">
 			<li class="tier">
-				<div class="tier-head">
-					<h3>Tier 3 <span class="tag">Most Popular</span></h3>
-					<p class="price">$8.99</p>
+				<h3>Tier 3 <span class="tag">Most Popular</span></h3>
+				<p class="price">$8.99</p>
+				<div class="skins">
+					<img src="img/skins/security-guard.webp" width="60" height="96" alt="Security Guard" loading="lazy">
+					<img src="img/skins/aurora.webp" width="84" height="96" alt="Aurora" loading="lazy">
+					<img src="img/skins/scavenger-balaclava.webp" width="60" height="96" alt="Scavenger (balaclava)" loading="lazy">
+					<img src="img/skins/scavenger-grey-mask.webp" width="84" height="96" alt="Scavenger (grey mask)" loading="lazy">
+					<img src="img/skins/scavenger-red-bandana.webp" width="68" height="96" alt="Scavenger (red bandana)" loading="lazy">
+					<img src="img/skins/hitman.webp" width="54" height="96" alt="Hitman" loading="lazy">
 				</div>
-				<div>
-					<div class="skins">
-						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
-						<img src="img/skins/aurora.webp" width="40" height="40" alt="Aurora" loading="lazy">
-						<img src="img/skins/scavenger-balaclava.webp" width="40" height="40" alt="Scavenger (balaclava)" loading="lazy">
-						<img src="img/skins/scavenger-grey-mask.webp" width="40" height="40" alt="Scavenger (grey mask)" loading="lazy">
-						<img src="img/skins/scavenger-red-bandana.webp" width="40" height="40" alt="Scavenger (red bandana)" loading="lazy">
-						<img src="img/skins/hitman.webp" width="40" height="40" alt="Hitman" loading="lazy">
-					</div>
-					<ul class="perks">
-						<li>Security Guard outfit</li>
-						<li>Aurora outfit</li>
-						<li>3 Scavenger outfits <span class="dim">· 6 colors each</span></li>
-						<li>Hitman outfit <span class="dim">· 6 colors</span></li>
-						<li>24 nametag icons</li>
-					</ul>
-				</div>
+				<ul class="perks">
+					<li>Security Guard outfit</li>
+					<li>Aurora outfit</li>
+					<li>3 Scavenger outfits <span class="dim">· 6 colors each</span></li>
+					<li>Hitman outfit <span class="dim">· 6 colors</span></li>
+					<li>24 nametag icons</li>
+				</ul>
 				<a class="btn" href="https://buy.stripe.com/7sIcQhfVA3Wi8BabIP" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 3</a>
 			</li>
 			<li class="tier">
-				<div class="tier-head">
-					<h3>Tier 2</h3>
-					<p class="price">$5.99</p>
+				<h3>Tier 2</h3>
+				<p class="price">$5.99</p>
+				<div class="skins">
+					<img src="img/skins/security-guard.webp" width="60" height="96" alt="Security Guard" loading="lazy">
+					<img src="img/skins/aurora.webp" width="84" height="96" alt="Aurora" loading="lazy">
 				</div>
-				<div>
-					<div class="skins">
-						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
-						<img src="img/skins/aurora.webp" width="40" height="40" alt="Aurora" loading="lazy">
-					</div>
-					<ul class="perks">
-						<li>Security Guard outfit</li>
-						<li>Aurora outfit</li>
-					</ul>
-				</div>
+				<ul class="perks">
+					<li>Security Guard outfit</li>
+					<li>Aurora outfit</li>
+				</ul>
 				<a class="btn" href="https://buy.stripe.com/fZebMdcJoakGeZy3ci" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 2</a>
 			</li>
 			<li class="tier">
-				<div class="tier-head">
-					<h3>Tier 1</h3>
-					<p class="price">$2.99</p>
+				<h3>Tier 1</h3>
+				<p class="price">$2.99</p>
+				<div class="skins">
+					<img src="img/skins/security-guard.webp" width="60" height="96" alt="Security Guard" loading="lazy">
 				</div>
-				<div>
-					<div class="skins">
-						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
-					</div>
-					<ul class="perks">
-						<li>Security Guard outfit</li>
-					</ul>
-				</div>
+				<ul class="perks">
+					<li>Security Guard outfit</li>
+				</ul>
 				<a class="btn" href="https://buy.stripe.com/14k8A1fVA64q9Fe8wB" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 1</a>
 			</li>
 		</ul>
@@ -395,22 +478,50 @@
 </main>
 
 <footer class="dim">
-	<p>Developed by Marcus.</p>
-	<p>Resurgence is a community project that is not affiliated with Vankrupt Games.</p>
+	<p>Developed by Marcus</p>
 </footer>
 
 <script>
-	// Gallery. Scrolling, swiping and the Cover Flow turn are native; this adds
-	// the dots, dragging with a mouse, and the glow behind the frame.
+	// Gallery. Swiping and the Cover Flow turn are native; this adds the dots,
+	// dragging with a mouse, the glide between slides and the glow behind them.
 	(function () {
 		var shots = document.getElementById('shots');
-		var gallery = shots.parentNode;
 		var images = shots.querySelectorAll('img');
-		var current = 0;
+		var current = 0; // the slide in view
+		var aim = 0;     // the slide being moved to, which may be several ahead
+
+		// How far apart two slides sit: a slide's width plus the gap after it.
+		var pitch;
+		function measure() { pitch = shots.firstElementChild.offsetWidth + parseFloat(getComputedStyle(shots).columnGap); }
+		measure();
+		addEventListener('resize', measure);
 
 		// Slides are lazy-loaded; fetch a slide just before it is needed.
 		function warm(i) { if (images[i]) images[i].loading = 'eager'; }
-		function show(i) { warm(i); shots.scrollTo({ left: i * shots.clientWidth }); }
+
+		// Glides to a slide. Done by hand rather than with the browser's smooth
+		// scrolling, because browsers switch that off on computers set to show
+		// fewer animations, and the gallery would jump instead.
+		var glide = 0;
+		function show(i) {
+			var from = shots.scrollLeft;
+			var to = i * pitch;
+			var length = 200 + 120 * Math.min(3, Math.abs(to - from) / pitch);
+			var mine = ++glide;
+			var began;
+			aim = i;
+			warm(i);
+			shots.classList.add('unsnapped');
+			requestAnimationFrame(function step(now) {
+				if (mine !== glide) return; // a drag or another glide took over
+				began = began || now;
+				var t = Math.min(1, (now - began) / length);
+				shots.scrollLeft = from + (to - from) * (1 - Math.pow(1 - t, 3));
+				if (t < 1) return requestAnimationFrame(step);
+				shots.classList.remove('unsnapped');
+				sync();
+			});
+		}
 
 		// One dot per screenshot.
 		var dots = Array.prototype.map.call(images, function (image, i) {
@@ -422,81 +533,83 @@
 		});
 		dots[0].setAttribute('aria-current', 'true');
 
-		// Reuses the file the browser already chose for the slide: no extra download.
+		// Gives the slide in view and its two neighbours their glow, and takes
+		// it from the rest. Each glow reuses the file the browser already chose
+		// for that slide, so nothing extra is downloaded.
 		function glow() {
-			var image = images[current];
-			if (!image.complete || !image.currentSrc) return;
-			gallery.style.setProperty('--glow', 'url("' + image.currentSrc + '")');
-			gallery.classList.add('lit');
+			for (var i = 0; i < images.length; i++) {
+				var image = images[i];
+				if (Math.abs(i - current) < 2 && image.complete && image.currentSrc) {
+					image.parentNode.style.setProperty('--glow', 'url("' + image.currentSrc + '")');
+				} else {
+					image.parentNode.style.removeProperty('--glow');
+				}
+			}
 		}
 
-		shots.addEventListener('scroll', function () {
-			var i = Math.round(shots.scrollLeft / shots.clientWidth);
+		// Keeps the dots, and which slides are lit, in step with the scroll position.
+		function sync() {
+			var i = Math.round(shots.scrollLeft / pitch);
 			if (i === current || !dots[i]) return;
 			dots[current].removeAttribute('aria-current');
 			dots[i].setAttribute('aria-current', 'true');
 			current = i;
+			if (!shots.classList.contains('unsnapped')) aim = i; // a swipe, not one of our own moves
 			warm(i + 1);
 			glow();
-		}, { passive: true });
+		}
+		shots.addEventListener('scroll', sync, { passive: true });
 
 		shots.addEventListener('load', glow, true); // image load events don't bubble, so capture them
 		addEventListener('load', function () { warm(1); });
 
-		// Mouse dragging. Touch screens and trackpads already move the gallery
-		// natively; a mouse needs help. While the button is held the gallery
-		// follows the pointer with snapping off, then glides to the nearest
-		// slide (the next one, once dragged an eighth of the way) and snaps again.
+		// Mouse dragging and clicking, handled on the frame around the slides,
+		// which stays put while they move through it. Touch screens and
+		// trackpads already move the gallery natively; a mouse needs help.
+		// While the button is held the gallery follows the pointer, then glides
+		// on to the next slide if it was dragged at least an eighth of the way,
+		// or back if not.
+		var frame = shots.parentNode;
 		var drag = null;      // where the press started, while the button is down
 		var dragged = false;  // true once the press has turned into a drag
-		var settling = 0;     // the slide being glided to after a drag
 
-		shots.addEventListener('pointerdown', function (event) {
+		frame.addEventListener('pointerdown', function (event) {
 			if (event.pointerType === 'mouse' && event.button === 0) {
 				drag = { x: event.clientX, left: shots.scrollLeft };
 				dragged = false;
 			}
 		});
-		shots.addEventListener('pointermove', function (event) {
+		frame.addEventListener('pointermove', function (event) {
 			if (!drag) return;
 			if (!(event.buttons & 1)) return drop(event); // released somewhere we couldn't see
 			var moved = event.clientX - drag.x;
 			if (!dragged && Math.abs(moved) < 5) return;
 			if (!dragged) {
 				dragged = true;
-				shots.classList.add('dragging', 'unsnapped');
-				shots.setPointerCapture(event.pointerId); // keep following outside the frame
+				glide++; // stop any glide in progress
+				frame.classList.add('dragging');
+				shots.classList.add('unsnapped');
+				// Keep following the mouse after it leaves the frame.
+				try { frame.setPointerCapture(event.pointerId); } catch (error) {}
 			}
 			shots.scrollLeft = drag.left - moved;
 		});
 		function drop(event) {
 			if (!drag) return;
-			var width = shots.clientWidth;
 			var moved = event.clientX - drag.x;
-			var from = Math.round(drag.left / width);
+			var from = Math.round(drag.left / pitch);
 			drag = null;
 			if (!dragged) return;
-			settling = Math.abs(moved) > width / 8 ? from - Math.sign(moved) : from;
-			settling = Math.max(0, Math.min(dots.length - 1, settling));
-			shots.classList.remove('dragging');
-			show(settling);
-			setTimeout(resnap, 1000, true); // in case the glide never reports finishing
+			frame.classList.remove('dragging');
+			show(Math.max(0, Math.min(images.length - 1, Math.abs(moved) > pitch / 8 ? from - Math.sign(moved) : from)));
 		}
-		// Snapping comes back only once the glide has arrived, or it would jump.
-		function resnap(force) {
-			if (drag) return;
-			if (force === true || Math.abs(shots.scrollLeft - settling * shots.clientWidth) < 2) {
-				shots.classList.remove('unsnapped');
-			}
-		}
-		shots.addEventListener('pointerup', drop);
-		shots.addEventListener('pointercancel', drop);
-		shots.addEventListener('scrollend', resnap);
+		frame.addEventListener('pointerup', drop);
+		frame.addEventListener('pointercancel', drop);
 
 		// A plain click or tap moves on to the next screenshot.
-		shots.addEventListener('click', function () {
+		frame.addEventListener('click', function () {
 			if (dragged) dragged = false;
-			else show((current + 1) % dots.length);
+			else show((aim + 1) % images.length);
 		});
 
 		// Release everything that was waiting on the first screenshot.

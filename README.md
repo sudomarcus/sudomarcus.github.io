@@ -25,7 +25,7 @@ Once the site has a domain, change `og:image` in `index.html` from `og.jpg` to t
 ## Editing
 
 - **Text, links and tiers** are plain HTML in `index.html`.
-- **The look** comes from a handful of values at the top of the `<style>` block: two text colours, two type sizes and one spacing unit. Change them there and the whole page follows.
+- **The look** comes from a handful of values at the top of the `<style>` block: two text colours, one line colour, three type sizes and one spacing unit. Change them there and the whole page follows.
 - **The font** is Stratum 2, served by the Adobe Fonts web project `auu5jkl`. If that project is ever removed, the page still works and falls back to Arial.
 
 ## Screenshots

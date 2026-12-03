@@ -16,9 +16,6 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="preconnect" href="https://use.typekit.net" crossorigin>
 <style>
-	/* Arial, resized to take up the same space as Stratum 2, so nothing moves
-	   when Stratum arrives. The numbers were measured against the real font
-	   and tuned so this page's text wraps the same way in both. */
 	@font-face {
 		font-family: "Stratum Fallback";
 		src: local("Arial"), local("ArialMT"), local("Roboto");
@@ -37,35 +34,25 @@
 		line-gap-override: 0%;
 	}
 
-	/* The whole page is built from the values below.
-	   Colour: one for text, one for supporting text, one for every line.
-	   Type:   everything is "text" (regular). The headings are bold and step
-	           up from it: tier names and prices 1.25x, the section heading
-	           1.5x, the wordmark 2x.
-	   Space:  blocks sit one unit apart and items in a group half a unit.
-	           Sections are split by a hairline with equal space either side. */
 	:root {
 		--font: "Stratum Fallback", Arial, sans-serif;
 		--fg: #f2f2f2;
 		--dim: #a8a8a8;
 		--line: #454545;
-		--text: 1.125rem;     /* 18px */
-		--title: 1.40625rem;  /* 22.5px */
-		--display: 1.6875rem; /* 27px */
-		--logo: 2.25rem;      /* 36px */
-		--u: 1.5rem;          /* 24px */
-		/* Every fade to black on the page follows this one curve, clear to
-		   solid. It eases in and out; a straight ramp looks like a hard edge. */
+		--text: 1.125rem;
+		--title: 1.40625rem;
+		--display: 1.6875rem;
+		--logo: 2.25rem;
+		--u: 1.5rem;
 		--ease: transparent, rgb(0 0 0 / .028) 10%, rgb(0 0 0 / .104) 20%, rgb(0 0 0 / .216) 30%, rgb(0 0 0 / .352) 40%, rgb(0 0 0 / .500) 50%, rgb(0 0 0 / .648) 60%, rgb(0 0 0 / .784) 70%, rgb(0 0 0 / .896) 80%, rgb(0 0 0 / .972) 90%, #000;
 		color-scheme: dark;
 	}
-	/* Set by the script below once Stratum 2 has loaded. */
 	.fonts { --font: "stratum-2-web", "Stratum Fallback", Arial, sans-serif; }
 
 	*, ::before, ::after { box-sizing: border-box; }
 	html {
 		background: #000;
-		scroll-padding-top: calc(7.5rem - 1.5 * var(--u)); /* keeps keyboard focus clear of the title bar */
+		scroll-padding-top: calc(7.5rem - 1.5 * var(--u));
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 	}
@@ -98,10 +85,6 @@
 		text-decoration: none;
 		white-space: nowrap;
 		color: var(--fg);
-		/* Dark glass: a light sheen fading down from the top edge. Buttons are
-		   the only filled surfaces; everything else is outlined on black.
-		   "padding-box" keeps the fill out from under the border, so all four
-		   edges are the same flat 1px line. */
 		background: linear-gradient(rgb(255 255 255 / .086), rgb(255 255 255 / .027) 42%, transparent 72%) padding-box #161616;
 		border: 1px solid var(--line);
 		transition: background-color .15s, border-color .15s;
@@ -111,74 +94,47 @@
 	.btn svg { flex: none; width: 1.25rem; height: 1.25rem; fill: currentColor; }
 	.sprite { display: none; }
 
-	/* Title bar. Its lower edge fades from black to clear, so the page
-	   dissolves under it instead of meeting a hard line. Clicks pass
-	   straight through it. At the top of the page the space above the
-	   wordmark equals the space below it, down to the gallery. On scrolling,
-	   the bar rises until the wordmark is half a unit from the top of the
-	   window, and holds there as a title bar. */
 	.top {
 		position: sticky;
 		top: calc(-1.5 * var(--u));
 		z-index: 2;
 		padding: calc(2 * var(--u)) var(--u);
 		text-align: center;
-		/* Solid black down to the wordmark, then the fade over the space below it. */
 		background:
 			linear-gradient(#000 0 0) top / 100% calc(100% - 2 * var(--u) + 1px) no-repeat,
 			linear-gradient(to top, var(--ease)) bottom / 100% calc(2 * var(--u)) no-repeat;
 		pointer-events: none;
 	}
-	.logo, h2, .tier h3, .price { font-weight: 700; line-height: 1.2; }
-	/* Trim these two to their capital letters, so the space around them is
-	   exactly what it looks like. The numbers come from Stratum 2's own
-	   measurements, and the fallback font is set up with the same ones, so
-	   nothing moves when the real font arrives. */
+	.logo, h2, .tier h3, .price { font-weight: 700; }
 	.logo, h2 { line-height: 1; margin-block: -.2256em -.1077em; }
 	.logo { font-size: var(--logo); text-transform: uppercase; }
 	h2 { font-size: var(--display); }
-	.tier h3, .price { font-size: var(--title); }
+	.tier h3, .price { font-size: var(--title); line-height: 1.2; }
 
 	main, footer { width: min(45rem, 100% - 2 * var(--u)); margin-inline: auto; text-align: center; }
 	main { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
 	.stack { display: flex; flex-direction: column; align-items: center; gap: var(--u); }
 	h1, p { text-wrap: balance; }
-	/* The hairlines between sections: each sits midway in its gap. */
 	main > section { padding-top: calc(2 * var(--u)); border-top: 1px solid var(--line); }
 	footer { margin-top: var(--u); padding: var(--u) 0 calc(2 * var(--u)); border-top: 1px solid var(--line); }
 
-	/* Screenshot gallery: a native horizontal scroller, one slide per snap.
-	   Swipe it, drag it with the mouse, or use the dots.
-
-	   It reaches past the picture on both sides ("reach"): as far as the
-	   window allows, up to twelve units. A slide leaving the picture's place
-	   blurs and dissolves on its way out, instead of being cut off at an
-	   edge. That dissolve ("fade") wants twelve units. A narrow window has
-	   less room than that beside the picture, so while the gallery is
-	   moving the dissolve also grows inward, over the picture's own edge
-	   ("inward"): twice as far in as the gallery has moved ("travel", which
-	   the script keeps up to date), but never over more than a fifth of the
-	   picture. At rest it is back outside the picture, which is sharp from
-	   edge to edge.
-
-	   The scroller is also taller than the pictures ("room"), only so their
-	   glow has space. Slides sit one reach apart ("gap"), which keeps the
-	   ones on either side out of sight. */
 	.gallery {
 		--reach: clamp(var(--u), (100vw - 45rem) / 2, 12 * var(--u));
-		--fifth: min(9rem, 20vw - .4 * var(--u)); /* a fifth of the picture's width */
+		--fifth: min(9rem, 20vw - .4 * var(--u));
 		--inward: min(2 * var(--travel, 0px), var(--fifth), 12 * var(--u) - var(--reach));
 		--fade: calc(var(--reach) + var(--inward));
 		--room: calc(6 * var(--u));
 		--gap: var(--reach);
 		position: relative;
 		width: 100%;
-		/* The cursor belongs to this frame, which stays put, and not to the
-		   slides, so it doesn't flicker as they pass under the pointer. */
 		cursor: grab;
 	}
 	.gallery.dragging { cursor: grabbing; }
 	.shots {
+		--mask:
+			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
+			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--fade) + 2px) 100% no-repeat,
+			linear-gradient(to left, var(--ease)) right / var(--fade) 100% no-repeat;
 		position: relative;
 		display: flex;
 		gap: var(--gap);
@@ -189,16 +145,9 @@
 		scroll-padding-inline: var(--reach);
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		/* Fully visible in the middle, fading out across the dissolve on each side. */
-		-webkit-mask:
-			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
-			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--fade) + 2px) 100% no-repeat,
-			linear-gradient(to left, var(--ease)) right / var(--fade) 100% no-repeat;
-		mask:
-			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
-			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--fade) + 2px) 100% no-repeat,
-			linear-gradient(to left, var(--ease)) right / var(--fade) 100% no-repeat;
-		pointer-events: none; /* the frame and the pictures respond, not the space around them */
+		-webkit-mask: var(--mask);
+		mask: var(--mask);
+		pointer-events: none;
 	}
 	.shots::-webkit-scrollbar { display: none; }
 	.shots picture {
@@ -212,9 +161,6 @@
 		pointer-events: auto;
 	}
 	.shots img { width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); }
-	/* The glow: a blurred copy of the slide's own picture, behind it, so the
-	   picture appears to light the black around it and takes its light along
-	   when it moves. The script supplies the image. */
 	.shots picture::before {
 		content: "";
 		position: absolute;
@@ -224,10 +170,6 @@
 		filter: blur(56px) saturate(1.8) brightness(1.5);
 		opacity: .7;
 	}
-	/* The blur across the dissolve. It builds along the same curve as the
-	   fade, so a slide goes soft at the rate it goes faint. The strips are a
-	   little taller than the pictures, which lets the blur spread past their
-	   top and bottom edges. */
 	.gallery::before, .gallery::after {
 		content: "";
 		position: absolute;
@@ -249,44 +191,19 @@
 		-webkit-mask: linear-gradient(to right, var(--ease));
 		mask: linear-gradient(to right, var(--ease));
 	}
-	/* Everything after the gallery sits above its glow, not under it. */
 	.stack > * { position: relative; }
-	/* Keyboard focus goes round the picture's place, not the scroller's larger box. */
 	.shots:focus-visible { outline: none; }
 	.gallery:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
-	/* Set by the script while it moves the gallery itself (a mouse drag, or the
-	   glide to a slide): snapping would fight it, so it waits until the end. */
 	.shots.unsnapped { scroll-snap-type: none; }
-	/* The first screenshot is the first thing people see, so nothing may
-	   compete with its download: the other slides and the outfit icons are
-	   held back until it has arrived (the script then adds "ready"). */
 	.js:not(.ready) .shots picture + picture,
 	.js:not(.ready) .skins img { display: none; }
 
-	/* A restrained Cover Flow: as a slide leaves the centre it swings away
-	   slightly and dims, and its glow dims with it; the next one does the
-	   reverse. The animation is driven by the scroll position itself, so it
-	   follows a finger or the mouse exactly.
-
-	   Each slide's animation runs from its resting place on one side of the
-	   picture (0%), through the centre (50%), to its resting place on the
-	   other side (100%), so moving on by one slide is exactly half of it.
-	   A resting neighbour is invisible, which lets the slides sit closer
-	   together than a full reach, and it ignores the pointer, so the empty
-	   space beside the picture isn't clickable. Browsers without
-	   scroll-driven animations simply slide.
-
-	   The same animation tracks how much of a slide has left the picture's
-	   place on each side ("out"). That part of the picture melts away along
-	   its length, from whole at the frame's edge to nothing at its own edge,
-	   so a slide never shows a hard edge out there. Its glow is left alone:
-	   the picture melts into its own light. */
 	@property --out-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 	@property --out-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
 	@supports (animation-timeline: view()) {
 		.gallery {
 			--gap: min(var(--reach) / 2, 3 * var(--u));
-			--pitch: calc(5 * var(--fifth) + var(--gap)); /* from one slide to the next */
+			--pitch: calc(5 * var(--fifth) + var(--gap));
 		}
 		.shots picture {
 			view-timeline: --slide inline;
@@ -295,16 +212,14 @@
 			animation-timeline: --slide;
 		}
 		.shots img {
+			--mask:
+				linear-gradient(to right, var(--ease)) left / var(--out-l) 100% no-repeat,
+				linear-gradient(#000 0 0) calc(var(--out-l) - 1px) 0 / max(0px, 100% - var(--out-l) - var(--out-r) + 2px) 100% no-repeat,
+				linear-gradient(to left, var(--ease)) right / var(--out-r) 100% no-repeat;
 			animation: turn linear both;
 			animation-timeline: --slide;
-			-webkit-mask:
-				linear-gradient(to right, var(--ease)) left / var(--out-l) 100% no-repeat,
-				linear-gradient(#000 0 0) calc(var(--out-l) - 1px) 0 / max(0px, 100% - var(--out-l) - var(--out-r) + 2px) 100% no-repeat,
-				linear-gradient(to left, var(--ease)) right / var(--out-r) 100% no-repeat;
-			mask:
-				linear-gradient(to right, var(--ease)) left / var(--out-l) 100% no-repeat,
-				linear-gradient(#000 0 0) calc(var(--out-l) - 1px) 0 / max(0px, 100% - var(--out-l) - var(--out-r) + 2px) 100% no-repeat,
-				linear-gradient(to left, var(--ease)) right / var(--out-r) 100% no-repeat;
+			-webkit-mask: var(--mask);
+			mask: var(--mask);
 		}
 		.shots picture::before { animation: light linear both; animation-timeline: --slide; }
 	}
@@ -329,9 +244,6 @@
 		1%, 99% { pointer-events: auto; }
 	}
 
-	/* One dot per screenshot, added by the script. Each is a 5px dot inside a
-	   larger target that is easier to hit; the negative margin lets the
-	   visible dots sit exactly one unit from the blocks around them. */
 	.dots { display: flex; height: 24px; margin-block: -9.5px; }
 	.dots button {
 		width: 24px;
@@ -343,9 +255,6 @@
 		cursor: pointer;
 		transition: color .2s;
 	}
-	/* With a mouse the dots can sit closer together. On touch screens they only
-	   show where you are: swiping moves the gallery, and small dots are easy
-	   to tap by mistake. */
 	@media (pointer: fine) {
 		.dots button { width: 20px; }
 	}
@@ -357,9 +266,6 @@
 
 	.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) / 2); width: 100%; }
 
-	/* Tier cards: name on the left and price on the right of one line, then
-	   the outfits and what's included. The button sits in the bottom right
-	   corner, its label on the same line as the last thing in the list. */
 	.tiers { display: grid; gap: calc(var(--u) / 2); width: 100%; text-align: left; }
 	.tier {
 		display: grid;
@@ -380,11 +286,8 @@
 	.skins img { width: auto; height: 2.5rem; }
 	.perks { grid-area: perks; }
 	.tier .btn { grid-area: buy; width: calc(7 * var(--u)); }
-	/* "end" is for browsers that can't line up last lines; they line up bottom edges. */
 	.perks, .tier .btn { align-self: end; align-self: last baseline; }
 
-	/* Narrower than the full column: tighten the unit, stack the three link
-	   buttons, and give each tier's button the full width below its list. */
 	@media (max-width: 767px) {
 		:root { --u: 1.25rem; }
 		.links { grid-template-columns: minmax(0, 1fr); }
@@ -400,22 +303,19 @@
 	}
 </style>
 <script>
-	// Stratum 2 is served by Adobe Fonts. Fetch it without holding up the first
-	// paint: text renders in the fallback straight away, then switches over once
-	// both weights are ready. If the fonts never arrive, the fallback stays.
-	(function (doc) {
-		doc.documentElement.classList.add('js');
-		var kit = doc.createElement('link');
+	(() => {
+		const root = document.documentElement;
+		root.classList.add('js');
+		const kit = document.createElement('link');
 		kit.rel = 'stylesheet';
 		kit.crossOrigin = 'anonymous';
 		kit.href = 'https://use.typekit.net/auu5jkl.css';
-		kit.onload = kit.onerror = function () {
-			Promise.all([doc.fonts.load('1em stratum-2-web'), doc.fonts.load('700 1em stratum-2-web')]).then(function () {
-				doc.documentElement.classList.add('fonts');
-			}, function () {});
+		kit.onload = kit.onerror = () => {
+			Promise.all([document.fonts.load('1em stratum-2-web'), document.fonts.load('700 1em stratum-2-web')])
+				.then(() => root.classList.add('fonts'), () => {});
 		};
-		doc.head.appendChild(kit);
-	})(document);
+		document.head.appendChild(kit);
+	})();
 </script>
 <noscript>
 	<link rel="stylesheet" href="https://use.typekit.net/auu5jkl.css">
@@ -424,9 +324,6 @@
 </head>
 <body>
 
-<!-- Icons: drawn once here, placed in the buttons with <use>. The first three
-     are the YouTube, mod.io and Discord logos; the cart is from Bootstrap
-     Icons (MIT licence). -->
 <svg class="sprite" aria-hidden="true">
 	<symbol id="youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
 	<symbol id="modio" viewBox="0 0 318 331"><path d="M256 154C245 154 234 152 224 149C223 156 222 162 222 168C222 179 223 190 226 200C197 204 172 218 153 238C141 226 127 217 112 210C105 233 91 253 72 267C99 273 119 297 119 326L119 326L119 326C132 329 145 331 159 331C169 331 178 330 188 328C188 328 188 328 188 328C189 296 215 271 248 271C259 271 269 274 278 279C280 278 281 277 282 275C296 259 307 241 314 220C314 220 314 220 314 220C298 209 287 191 287 169C287 162 288 155 290 149C279 152 268 154 256 154ZM285 61C283 63 280 64 277 65C271 67 265 68 258 68C225 68 198 41 198 8C198 8 198 7 198 7C198 7 198 7 198 7C186 4 172 2 159 2C149 2 140 3 130 4C130 4 130 5 130 5C129 36 102 62 70 62C59 62 48 59 39 53C39 53 39 53 39 53C23 70 11 90 3 113C3 113 3 113 3 113C20 124 31 142 31 163C31 185 19 204 2 215L2 215C2 215 2 215 2 215C8 236 19 255 33 272C60 257 81 233 92 204C92 204 92 204 92 203C97 190 100 176 100 161C100 151 98 141 96 131C123 126 146 113 164 94C181 112 203 125 228 131C228 131 229 131 229 131C238 133 247 134 256 134C277 134 297 128 314 119C315 119 315 118 316 118C310 97 299 78 285 61Z"/></symbol>
@@ -440,8 +337,6 @@
 
 <main>
 	<div class="stack">
-		<!-- About "sizes": its middle rule makes 3x phones take the 720px file,
-		     which looks the same at phone size and halves the download. -->
 		<div class="gallery">
 			<div class="shots" id="shots" role="region" aria-label="Screenshots" tabindex="0">
 				<picture>
@@ -553,41 +448,34 @@
 </footer>
 
 <script>
-	// Gallery. Swiping and the Cover Flow turn are native; this adds the dots,
-	// dragging with a mouse, the glide between slides and the glow behind them.
-	(function () {
-		var shots = document.getElementById('shots');
-		var frame = shots.parentNode; // stays put while the slides move through it
-		var images = shots.querySelectorAll('img');
-		var current = 0; // the slide in view
-		var aim = 0;     // the slide being moved to, which may be several ahead
+	(() => {
+		const shots = document.getElementById('shots');
+		const frame = shots.parentNode;
+		const images = shots.querySelectorAll('img');
+		let current = 0;
+		let aim = 0;
 
-		// How far apart two slides sit: a slide's width plus the gap after it.
-		var pitch;
+		let pitch;
 		function measure() { pitch = shots.firstElementChild.offsetWidth + parseFloat(getComputedStyle(shots).columnGap); }
 		measure();
 		addEventListener('resize', measure);
 
-		// Slides are lazy-loaded; fetch a slide just before it is needed.
 		function warm(i) { if (images[i]) images[i].loading = 'eager'; }
 
-		// Glides to a slide. Done by hand rather than with the browser's smooth
-		// scrolling, because browsers switch that off on computers set to show
-		// fewer animations, and the gallery would jump instead.
-		var glide = 0;
+		let glide = 0;
 		function show(i) {
-			var from = shots.scrollLeft;
-			var to = i * pitch;
-			var length = 200 + 120 * Math.min(3, Math.abs(to - from) / pitch);
-			var mine = ++glide;
-			var began;
+			const from = shots.scrollLeft;
+			const to = i * pitch;
+			const length = 200 + 120 * Math.min(3, Math.abs(to - from) / pitch);
+			const mine = ++glide;
+			let began;
 			aim = i;
 			warm(i);
 			shots.classList.add('unsnapped');
 			requestAnimationFrame(function step(now) {
-				if (mine !== glide) return; // a drag or another glide took over
+				if (mine !== glide) return;
 				began = began || now;
-				var t = Math.min(1, (now - began) / length);
+				const t = Math.min(1, (now - began) / length);
 				shots.scrollLeft = from + (to - from) * (1 - Math.pow(1 - t, 3));
 				if (t < 1) return requestAnimationFrame(step);
 				shots.classList.remove('unsnapped');
@@ -595,98 +483,87 @@
 			});
 		}
 
-		// One dot per screenshot.
-		var dots = Array.prototype.map.call(images, function (image, i) {
-			var dot = document.createElement('button');
+		const dots = Array.from(images, (image, i) => {
+			const dot = document.createElement('button');
 			dot.type = 'button';
-			dot.setAttribute('aria-label', 'Screenshot ' + (i + 1) + ' of ' + images.length);
-			dot.addEventListener('click', function () { show(i); });
+			dot.setAttribute('aria-label', `Screenshot ${i + 1} of ${images.length}`);
+			dot.addEventListener('click', () => show(i));
 			return document.getElementById('dots').appendChild(dot);
 		});
 		dots[0].setAttribute('aria-current', 'true');
 
-		// Gives the slide in view and its two neighbours their glow, and takes
-		// it from the rest. Each glow reuses the file the browser already chose
-		// for that slide, so nothing extra is downloaded.
 		function glow() {
-			for (var i = 0; i < images.length; i++) {
-				var image = images[i];
+			for (let i = 0; i < images.length; i++) {
+				const image = images[i];
 				if (Math.abs(i - current) < 2 && image.complete && image.currentSrc) {
-					image.parentNode.style.setProperty('--glow', 'url("' + image.currentSrc + '")');
+					image.parentNode.style.setProperty('--glow', `url("${image.currentSrc}")`);
 				} else {
 					image.parentNode.style.removeProperty('--glow');
 				}
 			}
 		}
 
-		// Keeps the dots, which slides are lit and how far the dissolve reaches
-		// into the picture in step with the scroll position.
 		function sync() {
-			var i = Math.round(shots.scrollLeft / pitch);
-			// How far the gallery is from resting on a slide, for the stylesheet.
+			const i = Math.round(shots.scrollLeft / pitch);
 			frame.style.setProperty('--travel', Math.abs(shots.scrollLeft - i * pitch).toFixed(1) + 'px');
 			if (i === current || !dots[i]) return;
 			dots[current].removeAttribute('aria-current');
 			dots[i].setAttribute('aria-current', 'true');
 			current = i;
-			if (!shots.classList.contains('unsnapped')) aim = i; // a swipe, not one of our own moves
+			if (!shots.classList.contains('unsnapped')) aim = i;
 			warm(i + 1);
 			glow();
 		}
 		shots.addEventListener('scroll', sync, { passive: true });
 
-		shots.addEventListener('load', glow, true); // image load events don't bubble, so capture them
-		addEventListener('load', function () { warm(1); });
+		shots.addEventListener('load', glow, true);
+		addEventListener('load', () => warm(1));
 
-		// Mouse dragging and clicking, handled on the frame around the slides.
-		// Touch screens and trackpads already move the gallery natively; a
-		// mouse needs help. While the button is held the gallery follows the
-		// pointer, then glides on to the next slide if it was dragged at least
-		// an eighth of the way, or back if not.
-		var drag = null;      // where the press started, while the button is down
-		var dragged = false;  // true once the press has turned into a drag
+		let drag = null;
+		let dragged = false;
 
-		frame.addEventListener('pointerdown', function (event) {
+		frame.addEventListener('pointerdown', (event) => {
 			if (event.pointerType === 'mouse' && event.button === 0) {
 				drag = { x: event.clientX, left: shots.scrollLeft };
 				dragged = false;
 			}
 		});
-		frame.addEventListener('pointermove', function (event) {
+		frame.addEventListener('pointermove', (event) => {
 			if (!drag) return;
-			if (!(event.buttons & 1)) return drop(event); // released somewhere we couldn't see
-			var moved = event.clientX - drag.x;
+			if (!(event.buttons & 1)) return drop(event);
+			const moved = event.clientX - drag.x;
 			if (!dragged && Math.abs(moved) < 5) return;
 			if (!dragged) {
 				dragged = true;
-				glide++; // stop any glide in progress
+				glide++;
 				frame.classList.add('dragging');
 				shots.classList.add('unsnapped');
-				// Keep following the mouse after it leaves the frame.
 				try { frame.setPointerCapture(event.pointerId); } catch (error) {}
 			}
 			shots.scrollLeft = drag.left - moved;
 		});
 		function drop(event) {
 			if (!drag) return;
-			var moved = event.clientX - drag.x;
-			var from = Math.round(drag.left / pitch);
+			const moved = event.clientX - drag.x;
+			const from = Math.round(drag.left / pitch);
+			const to = Math.abs(moved) > pitch / 8 ? from - Math.sign(moved) : from;
 			drag = null;
 			if (!dragged) return;
 			frame.classList.remove('dragging');
-			show(Math.max(0, Math.min(images.length - 1, Math.abs(moved) > pitch / 8 ? from - Math.sign(moved) : from)));
+			show(Math.max(0, Math.min(images.length - 1, to)));
 		}
 		frame.addEventListener('pointerup', drop);
 		frame.addEventListener('pointercancel', drop);
 
-		// A plain click or tap moves on to the next screenshot.
-		frame.addEventListener('click', function () {
+		frame.addEventListener('click', () => {
 			if (dragged) dragged = false;
 			else show((aim + 1) % images.length);
 		});
 
-		// Release everything that was waiting on the first screenshot.
-		function ready() { document.documentElement.classList.add('ready'); glow(); }
+		function ready() {
+			document.documentElement.classList.add('ready');
+			glow();
+		}
 		if (images[0].complete) {
 			ready();
 		} else {

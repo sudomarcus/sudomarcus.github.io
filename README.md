@@ -41,3 +41,7 @@ node tools/optimize-images.mjs path/to/screenshot.jpg bunker
 This crops the image to 16:9, writes `img/bunker-720.avif`, `-1080.avif`, `-1440.avif` and `img/bunker.jpg`, and prints the `<picture>` block to paste into the gallery. Replace the placeholder `alt` text with a short description of the picture.
 
 The first picture in the gallery is the one visitors see while the page loads, so it is marked differently from the rest: it has `fetchpriority="high"` and no `loading="lazy"`. If you put a different picture first, move those markings with it.
+
+## Credits
+
+The cart icon is from [Bootstrap Icons](https://icons.getbootstrap.com) (MIT licence). The other button icons are the YouTube, mod.io and Discord logos.

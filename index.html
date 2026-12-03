@@ -65,7 +65,7 @@
 	*, ::before, ::after { box-sizing: border-box; }
 	html {
 		background: #000;
-		scroll-padding-top: calc(7.5rem - var(--u)); /* keeps keyboard focus clear of the title bar */
+		scroll-padding-top: calc(7.5rem - 1.5 * var(--u)); /* keeps keyboard focus clear of the title bar */
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 	}
@@ -115,11 +115,11 @@
 	   dissolves under it instead of meeting a hard line. Clicks pass
 	   straight through it. At the top of the page the space above the
 	   wordmark equals the space below it, down to the gallery. On scrolling,
-	   the bar rises by one unit before it holds, so the wordmark sits closer
-	   to the top of the window once it is acting as a title bar. */
+	   the bar rises until the wordmark is half a unit from the top of the
+	   window, and holds there as a title bar. */
 	.top {
 		position: sticky;
-		top: calc(-1 * var(--u));
+		top: calc(-1.5 * var(--u));
 		z-index: 2;
 		padding: calc(2 * var(--u)) var(--u);
 		text-align: center;

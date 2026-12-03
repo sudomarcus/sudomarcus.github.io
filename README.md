@@ -16,11 +16,11 @@ then visit <http://localhost:4173>.
 
 ## Deploy
 
-Upload the folder to any static host as it is.
+The site is published with GitHub Pages at <https://sudomarcus.github.io>. Push to `main` and the live site updates a minute or two later. GitHub serves the repository as it is; the empty `.nojekyll` file tells it to skip its own site builder.
 
-`vercel.json` adds two things on Vercel (other hosts ignore it): a few security headers, and a one-year cache for everything in `img/`. Because of that cache, **give a changed image a new file name** instead of overwriting the old one, or returning visitors keep seeing the old picture.
+`og:image` in `index.html` holds the full address of `og.jpg`, because some apps only show link previews when that address is complete. If the site moves to another domain, change it there.
 
-Once the site has a domain, change `og:image` in `index.html` from `og.jpg` to the full address (`https://your-domain/og.jpg`). Some apps only show link previews when that address is complete.
+The folder also works on any other static host. `vercel.json` adds two things on Vercel (other hosts, GitHub Pages included, ignore it): a few security headers, and a one-year cache for everything in `img/`. With that cache, **give a changed image a new file name** instead of overwriting the old one, or returning visitors keep seeing the old picture.
 
 ## Editing
 

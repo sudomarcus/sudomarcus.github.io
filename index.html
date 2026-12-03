@@ -130,6 +130,7 @@
 		cursor: grab;
 	}
 	.gallery.dragging { cursor: grabbing; }
+	.js .gallery, .js .shots { touch-action: pan-y pinch-zoom; }
 	.shots {
 		--mask:
 			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
@@ -259,6 +260,7 @@
 		.dots button { width: 20px; }
 	}
 	@media (pointer: coarse) {
+		.js .shots { overflow-x: hidden; }
 		.dots { pointer-events: none; }
 	}
 	.dots button:not([aria-current]):hover { color: var(--dim); }
@@ -521,43 +523,93 @@
 
 		let drag = null;
 		let dragged = false;
+		let tapped = -Infinity;
 
-		frame.addEventListener('pointerdown', (event) => {
-			if (event.pointerType === 'mouse' && event.button === 0) {
-				drag = { x: event.clientX, left: shots.scrollLeft };
-				dragged = false;
-			}
-		});
-		frame.addEventListener('pointermove', (event) => {
-			if (!drag) return;
-			if (!(event.buttons & 1)) return drop(event);
-			const moved = event.clientX - drag.x;
-			if (!dragged && Math.abs(moved) < 5) return;
+		function press(point, touch) {
+			drag = { x: point.clientX, y: point.clientY, left: shots.scrollLeft, touch };
+			dragged = false;
+		}
+		function pull(point) {
+			const moved = point.clientX - drag.x;
 			if (!dragged) {
+				if (Math.abs(moved) < 5) return;
 				dragged = true;
 				glide++;
 				frame.classList.add('dragging');
 				shots.classList.add('unsnapped');
-				try { frame.setPointerCapture(event.pointerId); } catch (error) {}
 			}
 			shots.scrollLeft = drag.left - moved;
-		});
-		function drop(event) {
+		}
+		function drop(point, cancelled) {
 			if (!drag) return;
-			const moved = event.clientX - drag.x;
+			const moved = point.clientX - drag.x;
 			const from = Math.round(drag.left / pitch);
-			const to = Math.abs(moved) > pitch / 8 ? from - Math.sign(moved) : from;
+			const far = !cancelled && Math.abs(moved) > pitch / 8;
+			const to = far ? from - Math.sign(moved) : from;
 			drag = null;
 			if (!dragged) return;
 			frame.classList.remove('dragging');
 			show(Math.max(0, Math.min(images.length - 1, to)));
 		}
-		frame.addEventListener('pointerup', drop);
-		frame.addEventListener('pointercancel', drop);
+		function next() { show((aim + 1) % images.length); }
 
-		frame.addEventListener('click', () => {
+		frame.addEventListener('pointerdown', (event) => {
+			if (event.pointerType !== 'touch' && event.button === 0) press(event, false);
+		});
+		frame.addEventListener('pointermove', (event) => {
+			if (!drag || drag.touch) return;
+			if (!(event.buttons & 1)) return drop(event);
+			const before = dragged;
+			pull(event);
+			if (dragged && !before) {
+				try { frame.setPointerCapture(event.pointerId); } catch (error) {}
+			}
+		});
+		frame.addEventListener('pointerup', (event) => {
+			if (drag && !drag.touch) drop(event);
+		});
+		frame.addEventListener('pointercancel', (event) => {
+			if (drag && !drag.touch) drop(event, true);
+		});
+
+		frame.addEventListener('touchstart', (event) => {
+			if (event.touches.length === 1) press(event.touches[0], true);
+			else drop(event.touches[0], true);
+		}, { passive: true });
+		frame.addEventListener('touchmove', (event) => {
+			if (!drag || !drag.touch) return;
+			const point = event.touches[0];
+			if (event.touches.length > 1) return drop(point, true);
+			if (!drag.ours) {
+				const run = Math.abs(point.clientX - drag.x);
+				const rise = Math.abs(point.clientY - drag.y);
+				if (!run && !rise) return;
+				if (rise >= run || !event.cancelable) {
+					drag = null;
+					return;
+				}
+				drag.ours = true;
+			}
+			if (event.cancelable) event.preventDefault();
+			pull(point);
+		}, { passive: false });
+		frame.addEventListener('touchend', (event) => {
+			if (!drag || !drag.touch) return;
+			const point = event.changedTouches[0];
+			const still = !dragged && Math.hypot(point.clientX - drag.x, point.clientY - drag.y) < 10;
+			drop(point);
+			if (still) {
+				tapped = event.timeStamp;
+				next();
+			}
+		});
+		frame.addEventListener('touchcancel', (event) => {
+			if (drag && drag.touch) drop(event.changedTouches[0], true);
+		});
+
+		frame.addEventListener('click', (event) => {
 			if (dragged) dragged = false;
-			else show((aim + 1) % images.length);
+			else if (event.timeStamp - tapped > 700) next();
 		});
 
 		function ready() {

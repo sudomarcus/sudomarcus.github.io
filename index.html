@@ -152,12 +152,23 @@
 
 	   It reaches past the picture on both sides ("reach"): as far as the
 	   window allows, up to twelve units. A slide leaving the picture's place
-	   crosses that reach, where it blurs and dissolves, instead of being cut
-	   off at an edge. The scroller is also taller than the pictures
-	   ("room"), only so their glow has space. Slides sit one reach apart
-	   ("gap"), which keeps the ones on either side out of sight. */
+	   blurs and dissolves on its way out, instead of being cut off at an
+	   edge. That dissolve ("fade") wants twelve units. A narrow window has
+	   less room than that beside the picture, so while the gallery is
+	   moving the dissolve also grows inward, over the picture's own edge
+	   ("inward"): twice as far in as the gallery has moved ("travel", which
+	   the script keeps up to date), but never over more than a fifth of the
+	   picture. At rest it is back outside the picture, which is sharp from
+	   edge to edge.
+
+	   The scroller is also taller than the pictures ("room"), only so their
+	   glow has space. Slides sit one reach apart ("gap"), which keeps the
+	   ones on either side out of sight. */
 	.gallery {
 		--reach: clamp(var(--u), (100vw - 45rem) / 2, 12 * var(--u));
+		--fifth: min(9rem, 20vw - .4 * var(--u)); /* a fifth of the picture's width */
+		--inward: min(2 * var(--travel, 0px), var(--fifth), 12 * var(--u) - var(--reach));
+		--fade: calc(var(--reach) + var(--inward));
 		--room: calc(6 * var(--u));
 		--gap: var(--reach);
 		position: relative;
@@ -178,15 +189,15 @@
 		scroll-padding-inline: var(--reach);
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		/* Fully visible over the picture's place, fading out across each reach. */
+		/* Fully visible in the middle, fading out across the dissolve on each side. */
 		-webkit-mask:
-			linear-gradient(to right, var(--ease)) left / var(--reach) 100% no-repeat,
-			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--reach) + 2px) 100% no-repeat,
-			linear-gradient(to left, var(--ease)) right / var(--reach) 100% no-repeat;
+			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
+			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--fade) + 2px) 100% no-repeat,
+			linear-gradient(to left, var(--ease)) right / var(--fade) 100% no-repeat;
 		mask:
-			linear-gradient(to right, var(--ease)) left / var(--reach) 100% no-repeat,
-			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--reach) + 2px) 100% no-repeat,
-			linear-gradient(to left, var(--ease)) right / var(--reach) 100% no-repeat;
+			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
+			linear-gradient(#000 0 0) center / calc(100% - 2 * var(--fade) + 2px) 100% no-repeat,
+			linear-gradient(to left, var(--ease)) right / var(--fade) 100% no-repeat;
 		pointer-events: none; /* the frame and the pictures respond, not the space around them */
 	}
 	.shots::-webkit-scrollbar { display: none; }
@@ -213,38 +224,30 @@
 		filter: blur(56px) saturate(1.8) brightness(1.5);
 		opacity: .7;
 	}
-	/* The blur beside the picture. It builds over the inner half of the reach
-	   and holds over the outer half, so a slide has gone soft well before it
-	   has faded out. The strips are a little taller than the pictures, which
-	   lets the blur spread past their top and bottom edges. */
+	/* The blur across the dissolve. It builds along the same curve as the
+	   fade, so a slide goes soft at the rate it goes faint. The strips are a
+	   little taller than the pictures, which lets the blur spread past their
+	   top and bottom edges. */
 	.gallery::before, .gallery::after {
 		content: "";
 		position: absolute;
 		top: calc(-2 * var(--u));
 		bottom: calc(-2 * var(--u));
 		z-index: 1;
-		width: var(--reach);
-		-webkit-backdrop-filter: blur(12px);
-		backdrop-filter: blur(12px);
+		width: var(--fade);
+		-webkit-backdrop-filter: blur(calc(var(--u) / 3));
+		backdrop-filter: blur(calc(var(--u) / 3));
 		pointer-events: none;
 	}
 	.gallery::before {
-		right: 100%;
-		-webkit-mask:
-			linear-gradient(to left, var(--ease)) right / 50% 100% no-repeat,
-			linear-gradient(#000 0 0) left / calc(50% + 1px) 100% no-repeat;
-		mask:
-			linear-gradient(to left, var(--ease)) right / 50% 100% no-repeat,
-			linear-gradient(#000 0 0) left / calc(50% + 1px) 100% no-repeat;
+		right: calc(100% - var(--inward));
+		-webkit-mask: linear-gradient(to left, var(--ease));
+		mask: linear-gradient(to left, var(--ease));
 	}
 	.gallery::after {
-		left: 100%;
-		-webkit-mask:
-			linear-gradient(to right, var(--ease)) left / 50% 100% no-repeat,
-			linear-gradient(#000 0 0) right / calc(50% + 1px) 100% no-repeat;
-		mask:
-			linear-gradient(to right, var(--ease)) left / 50% 100% no-repeat,
-			linear-gradient(#000 0 0) right / calc(50% + 1px) 100% no-repeat;
+		left: calc(100% - var(--inward));
+		-webkit-mask: linear-gradient(to right, var(--ease));
+		mask: linear-gradient(to right, var(--ease));
 	}
 	/* Everything after the gallery sits above its glow, not under it. */
 	.stack > * { position: relative; }
@@ -271,17 +274,44 @@
 	   A resting neighbour is invisible, which lets the slides sit closer
 	   together than a full reach, and it ignores the pointer, so the empty
 	   space beside the picture isn't clickable. Browsers without
-	   scroll-driven animations simply slide. */
+	   scroll-driven animations simply slide.
+
+	   The same animation tracks how much of a slide has left the picture's
+	   place on each side ("out"). That part of the picture melts away along
+	   its length, from whole at the frame's edge to nothing at its own edge,
+	   so a slide never shows a hard edge out there. Its glow is left alone:
+	   the picture melts into its own light. */
+	@property --out-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
+	@property --out-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
 	@supports (animation-timeline: view()) {
-		.gallery { --gap: min(var(--reach) / 2, 3 * var(--u)); }
+		.gallery {
+			--gap: min(var(--reach) / 2, 3 * var(--u));
+			--pitch: calc(5 * var(--fifth) + var(--gap)); /* from one slide to the next */
+		}
 		.shots picture {
 			view-timeline: --slide inline;
 			view-timeline-inset: calc(var(--reach) - var(--gap));
-			animation: hold linear both;
+			animation: hold linear both, leave linear both;
 			animation-timeline: --slide;
 		}
-		.shots img { animation: turn linear both; animation-timeline: --slide; }
+		.shots img {
+			animation: turn linear both;
+			animation-timeline: --slide;
+			-webkit-mask:
+				linear-gradient(to right, var(--ease)) left / var(--out-l) 100% no-repeat,
+				linear-gradient(#000 0 0) calc(var(--out-l) - 1px) 0 / max(0px, 100% - var(--out-l) - var(--out-r) + 2px) 100% no-repeat,
+				linear-gradient(to left, var(--ease)) right / var(--out-r) 100% no-repeat;
+			mask:
+				linear-gradient(to right, var(--ease)) left / var(--out-l) 100% no-repeat,
+				linear-gradient(#000 0 0) calc(var(--out-l) - 1px) 0 / max(0px, 100% - var(--out-l) - var(--out-r) + 2px) 100% no-repeat,
+				linear-gradient(to left, var(--ease)) right / var(--out-r) 100% no-repeat;
+		}
 		.shots picture::before { animation: light linear both; animation-timeline: --slide; }
+	}
+	@keyframes leave {
+		0% { --out-l: 0px; --out-r: var(--pitch); }
+		50% { --out-l: 0px; --out-r: 0px; }
+		100% { --out-l: var(--pitch); --out-r: 0px; }
 	}
 	@keyframes turn {
 		0% { transform: perspective(60rem) rotateY(20deg) scale(.86); opacity: 0; }
@@ -527,6 +557,7 @@
 	// dragging with a mouse, the glide between slides and the glow behind them.
 	(function () {
 		var shots = document.getElementById('shots');
+		var frame = shots.parentNode; // stays put while the slides move through it
 		var images = shots.querySelectorAll('img');
 		var current = 0; // the slide in view
 		var aim = 0;     // the slide being moved to, which may be several ahead
@@ -588,9 +619,12 @@
 			}
 		}
 
-		// Keeps the dots, and which slides are lit, in step with the scroll position.
+		// Keeps the dots, which slides are lit and how far the dissolve reaches
+		// into the picture in step with the scroll position.
 		function sync() {
 			var i = Math.round(shots.scrollLeft / pitch);
+			// How far the gallery is from resting on a slide, for the stylesheet.
+			frame.style.setProperty('--travel', Math.abs(shots.scrollLeft - i * pitch).toFixed(1) + 'px');
 			if (i === current || !dots[i]) return;
 			dots[current].removeAttribute('aria-current');
 			dots[i].setAttribute('aria-current', 'true');
@@ -604,13 +638,11 @@
 		shots.addEventListener('load', glow, true); // image load events don't bubble, so capture them
 		addEventListener('load', function () { warm(1); });
 
-		// Mouse dragging and clicking, handled on the frame around the slides,
-		// which stays put while they move through it. Touch screens and
-		// trackpads already move the gallery natively; a mouse needs help.
-		// While the button is held the gallery follows the pointer, then glides
-		// on to the next slide if it was dragged at least an eighth of the way,
-		// or back if not.
-		var frame = shots.parentNode;
+		// Mouse dragging and clicking, handled on the frame around the slides.
+		// Touch screens and trackpads already move the gallery natively; a
+		// mouse needs help. While the button is held the gallery follows the
+		// pointer, then glides on to the next slide if it was dragged at least
+		// an eighth of the way, or back if not.
 		var drag = null;      // where the press started, while the button is down
 		var dragged = false;  // true once the press has turned into a drag
 

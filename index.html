@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resurgence</title>
+<meta name="description" content="Resurgence is a total conversion mod that turns Pavlov VR into an extraction shooter. Free to play.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Resurgence">
+<meta property="og:title" content="Resurgence">
+<meta property="og:description" content="A total conversion mod that turns Pavlov VR into an extraction shooter.">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<style>
+	/* Arial, resized to take up the same space as Stratum 2, so nothing moves
+	   when Stratum arrives. The numbers were measured against the real font
+	   and tuned so this page's text wraps the same way in both. */
+	@font-face {
+		font-family: "Stratum Fallback";
+		src: local("Arial"), local("ArialMT"), local("Roboto");
+		size-adjust: 91%;
+		ascent-override: 117%;
+		descent-override: 29.7%;
+		line-gap-override: 0%;
+	}
+	@font-face {
+		font-family: "Stratum Fallback";
+		font-weight: 700;
+		src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold");
+		size-adjust: 87%;
+		ascent-override: 122.4%;
+		descent-override: 31%;
+		line-gap-override: 0%;
+	}
+
+	/* The whole page is built from the values below.
+	   Colour: one for text, one for supporting text.
+	   Type:   everything is "text" (regular), except the section heading
+	           and the prices, which are "display" (bold), and the wordmark.
+	   Space:  blocks sit one unit apart, items in a group half a unit,
+	           sections four units. */
+	:root {
+		--font: "Stratum Fallback", Arial, sans-serif;
+		--fg: #f2f2f2;
+		--dim: #a8a8a8;
+		--line: rgb(255 255 255 / .14);
+		--text: 1.125rem;     /* 18px */
+		--display: 1.6875rem; /* 27px */
+		--logo: 2.25rem;      /* 36px */
+		--u: 1.5rem;          /* 24px */
+		color-scheme: dark;
+	}
+	/* Set by the script below once Stratum 2 has loaded. */
+	.fonts { --font: "stratum-2-web", "Stratum Fallback", Arial, sans-serif; }
+
+	*, ::before, ::after { box-sizing: border-box; }
+	html {
+		background: #000;
+		scroll-padding-top: 7.5rem; /* keeps keyboard focus clear of the title bar */
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+	body {
+		margin: 0;
+		font: 400 var(--text)/1.5 var(--font);
+		color: var(--fg);
+		cursor: default;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+	h1, h2, h3, p, ul { margin: 0; padding: 0; font: inherit; }
+	ul { list-style: none; }
+	img { display: block; pointer-events: none; }
+	a { -webkit-user-drag: none; }
+	:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: calc(var(--u) / 3);
+		height: 3rem;
+		line-height: 1;
+		text-decoration: none;
+		white-space: nowrap;
+		color: var(--fg);
+		/* Dark glass: a light sheen fading down from the top edge. Buttons are
+		   the only filled surfaces; everything else is outlined on black.
+		   "padding-box" keeps the fill out from under the border, so all four
+		   edges are the same flat 1px line. */
+		background: linear-gradient(rgb(255 255 255 / .086), rgb(255 255 255 / .027) 42%, transparent 72%) padding-box #161616;
+		border: 1px solid #454545;
+		transition: background-color .15s, border-color .15s;
+	}
+	.btn:hover { background-color: #242424; border-color: #666; }
+	.btn:active { transform: translateY(1px); }
+	.btn svg { flex: none; width: 1.25rem; height: 1.25rem; fill: currentColor; }
+	.sprite { display: none; }
+
+	/* Title bar. It stays at the top of the window, and its lower edge fades
+	   from black to clear, so the page dissolves under it instead of meeting
+	   a hard line. Clicks pass straight through it. */
+	.top {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		padding: var(--u) var(--u) calc(2 * var(--u));
+		text-align: center;
+		background: linear-gradient(#000 calc(100% - 2 * var(--u)), transparent);
+		pointer-events: none;
+	}
+	.logo, h2, .price { font-weight: 700; line-height: 1.2; }
+	.logo { font-size: var(--logo); text-transform: uppercase; }
+	h2, .price { font-size: var(--display); }
+	.dim { color: var(--dim); }
+
+	main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: calc(4 * var(--u));
+		max-width: calc(45rem + 2 * var(--u));
+		margin: 0 auto;
+		padding: 0 var(--u);
+		text-align: center;
+	}
+	.stack { display: flex; flex-direction: column; align-items: center; gap: var(--u); }
+	h1, p { text-wrap: balance; }
+	.nowrap { white-space: nowrap; }
+
+	/* Screenshot gallery. Behind the frame sits a blurred copy of the current
+	   screenshot, so the picture appears to light the black around it. */
+	.gallery { position: relative; width: 100%; }
+	.gallery::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: var(--glow) center / cover;
+		filter: blur(56px) saturate(1.8) brightness(1.5);
+		opacity: 0;
+		transition: opacity .8s, background-image .6s;
+		pointer-events: none;
+	}
+	.gallery.lit::before { opacity: .7; }
+
+	/* The frame itself is a native horizontal scroller, one slide per snap:
+	   swipe it, drag it with the mouse, or use the dots. */
+	.shots {
+		position: relative;
+		display: flex;
+		aspect-ratio: 16 / 9;
+		overflow: auto hidden;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		border: 1px solid var(--line);
+		background: #000;
+		cursor: grab;
+	}
+	.shots::-webkit-scrollbar { display: none; }
+	.shots picture { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+	.shots img { width: 100%; height: 100%; object-fit: cover; }
+	/* Set by the script during a mouse drag: the mouse leads, so no snapping
+	   or easing until it lets go. */
+	.shots.dragging { scroll-behavior: auto; cursor: grabbing; }
+	.shots.unsnapped { scroll-snap-type: none; }
+	/* The first screenshot is the first thing people see, so nothing may
+	   compete with its download: the other slides and the outfit icons are
+	   held back until it has arrived (the script then adds "ready"). */
+	.js:not(.ready) .shots picture + picture,
+	.js:not(.ready) .skins img { display: none; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		.shots { scroll-behavior: smooth; }
+		/* A restrained Cover Flow: a slide swings away slightly and dims as it
+		   leaves the centre, and the next swings in. The animation is driven
+		   by the scroll position itself, so it follows a finger or the mouse
+		   exactly. Browsers without scroll-driven animations simply slide. */
+		@supports (animation-timeline: view()) {
+			.shots picture { view-timeline: --slide inline; }
+			.shots img { animation: turn linear both; animation-timeline: --slide; }
+		}
+	}
+	@keyframes turn {
+		0% { transform: perspective(60rem) rotateY(20deg) scale(.9); opacity: .6; }
+		50% { transform: perspective(60rem) rotateY(0deg) scale(1); opacity: 1; }
+		100% { transform: perspective(60rem) rotateY(-20deg) scale(.9); opacity: .6; }
+	}
+
+	/* One dot per screenshot, added by the script. Each is a 24px target
+	   around a 6px dot; the negative margin lets the visible dots sit exactly
+	   one unit from the blocks around them. */
+	.dots { display: flex; height: 24px; margin-block: -9px; }
+	.dots button {
+		width: 24px;
+		height: 24px;
+		padding: 0;
+		border: 0;
+		background: radial-gradient(circle, currentColor 3px, transparent 3.5px);
+		color: #3a3a3a;
+		cursor: pointer;
+		transition: color .2s;
+	}
+	.dots button:hover { color: var(--dim); }
+	.dots [aria-current] { color: var(--fg); }
+
+	.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) / 2); width: 100%; }
+
+	.tiers { display: grid; gap: calc(var(--u) / 2); width: 100%; text-align: left; }
+	.tier {
+		display: grid;
+		grid-template-columns: calc(7.5 * var(--u)) minmax(0, 1fr) calc(6 * var(--u));
+		align-items: center;
+		gap: var(--u);
+		padding: var(--u);
+		border: 1px solid var(--line);
+	}
+	.tier h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) / 3); }
+	.tag { padding: 0 calc(var(--u) / 4); background: var(--fg); color: #000; }
+	.skins { display: flex; gap: calc(var(--u) / 4); min-height: 2.5rem; margin-bottom: calc(var(--u) / 2); }
+	.skins img { width: 2.5rem; height: auto; min-width: 0; }
+
+	footer { margin-top: var(--u); padding: 0 var(--u) calc(2 * var(--u)); text-align: center; }
+
+	/* Narrower than the full column: tighten the unit, stack the three link
+	   buttons, and stack each tier (name and price, contents, then its button). */
+	@media (max-width: 767px) {
+		:root { --u: 1.25rem; }
+		.links, .tier { grid-template-columns: minmax(0, 1fr); }
+		.tier-head { display: flex; align-items: center; justify-content: space-between; }
+	}
+</style>
+<script>
+	// Stratum 2 is served by Adobe Fonts. Fetch it without holding up the first
+	// paint: text renders in the fallback straight away, then switches over once
+	// both weights are ready. If the fonts never arrive, the fallback stays.
+	(function (doc) {
+		doc.documentElement.classList.add('js');
+		var kit = doc.createElement('link');
+		kit.rel = 'stylesheet';
+		kit.crossOrigin = 'anonymous';
+		kit.href = 'https://use.typekit.net/auu5jkl.css';
+		kit.onload = kit.onerror = function () {
+			Promise.all([doc.fonts.load('1em stratum-2-web'), doc.fonts.load('700 1em stratum-2-web')]).then(function () {
+				doc.documentElement.classList.add('fonts');
+			}, function () {});
+		};
+		doc.head.appendChild(kit);
+	})(document);
+</script>
+<noscript>
+	<link rel="stylesheet" href="https://use.typekit.net/auu5jkl.css">
+	<style>:root { --font: "stratum-2-web", "Stratum Fallback", Arial, sans-serif; }</style>
+</noscript>
+</head>
+<body>
+
+<!-- Icons: drawn once here, placed in the buttons with <use>. -->
+<svg class="sprite" aria-hidden="true">
+	<symbol id="youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+	<symbol id="modio" viewBox="0 0 318 331"><path d="M256 154C245 154 234 152 224 149C223 156 222 162 222 168C222 179 223 190 226 200C197 204 172 218 153 238C141 226 127 217 112 210C105 233 91 253 72 267C99 273 119 297 119 326L119 326L119 326C132 329 145 331 159 331C169 331 178 330 188 328C188 328 188 328 188 328C189 296 215 271 248 271C259 271 269 274 278 279C280 278 281 277 282 275C296 259 307 241 314 220C314 220 314 220 314 220C298 209 287 191 287 169C287 162 288 155 290 149C279 152 268 154 256 154ZM285 61C283 63 280 64 277 65C271 67 265 68 258 68C225 68 198 41 198 8C198 8 198 7 198 7C198 7 198 7 198 7C186 4 172 2 159 2C149 2 140 3 130 4C130 4 130 5 130 5C129 36 102 62 70 62C59 62 48 59 39 53C39 53 39 53 39 53C23 70 11 90 3 113C3 113 3 113 3 113C20 124 31 142 31 163C31 185 19 204 2 215L2 215C2 215 2 215 2 215C8 236 19 255 33 272C60 257 81 233 92 204C92 204 92 204 92 203C97 190 100 176 100 161C100 151 98 141 96 131C123 126 146 113 164 94C181 112 203 125 228 131C228 131 229 131 229 131C238 133 247 134 256 134C277 134 297 128 314 119C315 119 315 118 316 118C310 97 299 78 285 61Z"/></symbol>
+	<symbol id="discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol>
+	<symbol id="cart" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+</svg>
+
+<header class="top">
+	<p class="logo">Resurgence</p>
+</header>
+
+<main>
+	<div class="stack">
+		<!-- About "sizes": its middle rule makes 3x phones take the 720px file,
+		     which looks the same at phone size and halves the download. -->
+		<div class="gallery">
+			<div class="shots" id="shots" role="region" aria-label="Screenshots" tabindex="0">
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/vault-bunker-720.avif 720w, img/vault-bunker-1080.avif 1080w, img/vault-bunker-1440.avif 1440w">
+					<img src="img/vault-bunker.jpg" width="1080" height="608" alt="A hillside bunker with an open vault door, shipping containers and sandbags" fetchpriority="high">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/deploy-zone-720.avif 720w, img/deploy-zone-1080.avif 1080w, img/deploy-zone-1440.avif 1440w">
+					<img src="img/deploy-zone.jpg" width="1080" height="608" alt="The deploy zone beneath a cargo plane, with loot and extract boards and supply crates" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/forest-road-720.avif 720w, img/forest-road-1080.avif 1080w, img/forest-road-1440.avif 1440w">
+					<img src="img/forest-road.jpg" width="1080" height="608" alt="A pickup truck and generator trailer on a foggy forest road beside a red radio mast" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/supply-yard-720.avif 720w, img/supply-yard-1080.avif 1080w, img/supply-yard-1440.avif 1440w">
+					<img src="img/supply-yard.jpg" width="1080" height="608" alt="A military truck, fuel barrels and stacked supply crates in a forest yard" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/warehouse-720.avif 720w, img/warehouse-1080.avif 1080w, img/warehouse-1440.avif 1440w">
+					<img src="img/warehouse.jpg" width="1080" height="608" alt="A warehouse packed with shipping containers, crates and pallets of supplies" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/killhouse-720.avif 720w, img/killhouse-1080.avif 1080w, img/killhouse-1440.avif 1440w">
+					<img src="img/killhouse.jpg" width="1080" height="608" alt="The Killhouse, a two-storey brick building, with a military truck parked beside it" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/radio-tower-720.avif 720w, img/radio-tower-1080.avif 1080w, img/radio-tower-1440.avif 1440w">
+					<img src="img/radio-tower.jpg" width="1080" height="608" alt="A red radio tower on a hilltop among pine trees" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/bridge-720.avif 720w, img/bridge-1080.avif 1080w, img/bridge-1440.avif 1440w">
+					<img src="img/bridge.jpg" width="1080" height="608" alt="A wooden bridge leading to a cabin and a watchtower" loading="lazy" decoding="async">
+				</picture>
+				<picture>
+					<source type="image/avif" sizes="(min-width: 760px) 720px, (min-resolution: 2.5dppx) 55vw, calc(100vw - 40px)" srcset="img/radar-tower-720.avif 720w, img/radar-tower-1080.avif 1080w, img/radar-tower-1440.avif 1440w">
+					<img src="img/radar-tower.jpg" width="1080" height="608" alt="A radar tower standing over a shipping container and a generator trailer" loading="lazy" decoding="async">
+				</picture>
+			</div>
+		</div>
+		<div class="dots" id="dots"></div>
+
+		<h1>Resurgence is a total conversion mod that turns Pavlov VR into an extraction shooter.</h1>
+
+		<div class="links">
+			<a class="btn" href="https://www.youtube.com/playlist?list=PLPOgUvtuOsWk" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#youtube"/></svg>YouTube Videos</a>
+			<a class="btn" href="https://mod.io/g/pavlov/m/resurgence" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#modio"/></svg>Mod.io Page</a>
+			<a class="btn" href="https://discord.com/invite/Qd34GHK3sp" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#discord"/></svg>Discord</a>
+		</div>
+	</div>
+
+	<section class="stack" aria-labelledby="tiers">
+		<h2 id="tiers">Premium Tiers</h2>
+		<p class="dim">Resurgence is free to play. Support the project and get exclusive <span class="nowrap">in-game</span> skins and perks. One-time purchase, no subscriptions.</p>
+
+		<ul class="tiers">
+			<li class="tier">
+				<div class="tier-head">
+					<h3>Tier 3 <span class="tag">Most Popular</span></h3>
+					<p class="price">$8.99</p>
+				</div>
+				<div>
+					<div class="skins">
+						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
+						<img src="img/skins/aurora.webp" width="40" height="40" alt="Aurora" loading="lazy">
+						<img src="img/skins/scavenger-balaclava.webp" width="40" height="40" alt="Scavenger (balaclava)" loading="lazy">
+						<img src="img/skins/scavenger-grey-mask.webp" width="40" height="40" alt="Scavenger (grey mask)" loading="lazy">
+						<img src="img/skins/scavenger-red-bandana.webp" width="40" height="40" alt="Scavenger (red bandana)" loading="lazy">
+						<img src="img/skins/hitman.webp" width="40" height="40" alt="Hitman" loading="lazy">
+					</div>
+					<ul class="perks">
+						<li>Security Guard outfit</li>
+						<li>Aurora outfit</li>
+						<li>3 Scavenger outfits <span class="dim">· 6 colors each</span></li>
+						<li>Hitman outfit <span class="dim">· 6 colors</span></li>
+						<li>24 nametag icons</li>
+					</ul>
+				</div>
+				<a class="btn" href="https://buy.stripe.com/7sIcQhfVA3Wi8BabIP" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 3</a>
+			</li>
+			<li class="tier">
+				<div class="tier-head">
+					<h3>Tier 2</h3>
+					<p class="price">$5.99</p>
+				</div>
+				<div>
+					<div class="skins">
+						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
+						<img src="img/skins/aurora.webp" width="40" height="40" alt="Aurora" loading="lazy">
+					</div>
+					<ul class="perks">
+						<li>Security Guard outfit</li>
+						<li>Aurora outfit</li>
+					</ul>
+				</div>
+				<a class="btn" href="https://buy.stripe.com/fZebMdcJoakGeZy3ci" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 2</a>
+			</li>
+			<li class="tier">
+				<div class="tier-head">
+					<h3>Tier 1</h3>
+					<p class="price">$2.99</p>
+				</div>
+				<div>
+					<div class="skins">
+						<img src="img/skins/security-guard.webp" width="40" height="40" alt="Security Guard" loading="lazy">
+					</div>
+					<ul class="perks">
+						<li>Security Guard outfit</li>
+					</ul>
+				</div>
+				<a class="btn" href="https://buy.stripe.com/14k8A1fVA64q9Fe8wB" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#cart"/></svg>Buy Tier 1</a>
+			</li>
+		</ul>
+
+		<p class="dim">Secure checkout through Stripe from YokeHosting.com.</p>
+	</section>
+</main>
+
+<footer class="dim">
+	<p>Developed by Marcus.</p>
+	<p>Resurgence is a community project that is not affiliated with Vankrupt Games.</p>
+</footer>
+
+<script>
+	// Gallery. Scrolling, swiping and the Cover Flow turn are native; this adds
+	// the dots, dragging with a mouse, and the glow behind the frame.
+	(function () {
+		var shots = document.getElementById('shots');
+		var gallery = shots.parentNode;
+		var images = shots.querySelectorAll('img');
+		var current = 0;
+
+		// Slides are lazy-loaded; fetch a slide just before it is needed.
+		function warm(i) { if (images[i]) images[i].loading = 'eager'; }
+		function show(i) { warm(i); shots.scrollTo({ left: i * shots.clientWidth }); }
+
+		// One dot per screenshot.
+		var dots = Array.prototype.map.call(images, function (image, i) {
+			var dot = document.createElement('button');
+			dot.type = 'button';
+			dot.setAttribute('aria-label', 'Screenshot ' + (i + 1) + ' of ' + images.length);
+			dot.addEventListener('click', function () { show(i); });
+			return document.getElementById('dots').appendChild(dot);
+		});
+		dots[0].setAttribute('aria-current', 'true');
+
+		// Reuses the file the browser already chose for the slide: no extra download.
+		function glow() {
+			var image = images[current];
+			if (!image.complete || !image.currentSrc) return;
+			gallery.style.setProperty('--glow', 'url("' + image.currentSrc + '")');
+			gallery.classList.add('lit');
+		}
+
+		shots.addEventListener('scroll', function () {
+			var i = Math.round(shots.scrollLeft / shots.clientWidth);
+			if (i === current || !dots[i]) return;
+			dots[current].removeAttribute('aria-current');
+			dots[i].setAttribute('aria-current', 'true');
+			current = i;
+			warm(i + 1);
+			glow();
+		}, { passive: true });
+
+		shots.addEventListener('load', glow, true); // image load events don't bubble, so capture them
+		addEventListener('load', function () { warm(1); });
+
+		// Mouse dragging. Touch screens and trackpads already move the gallery
+		// natively; a mouse needs help. While the button is held the gallery
+		// follows the pointer with snapping off, then glides to the nearest
+		// slide (the next one, once dragged an eighth of the way) and snaps again.
+		var drag = null;      // where the press started, while the button is down
+		var dragged = false;  // true once the press has turned into a drag
+		var settling = 0;     // the slide being glided to after a drag
+
+		shots.addEventListener('pointerdown', function (event) {
+			if (event.pointerType === 'mouse' && event.button === 0) {
+				drag = { x: event.clientX, left: shots.scrollLeft };
+				dragged = false;
+			}
+		});
+		shots.addEventListener('pointermove', function (event) {
+			if (!drag) return;
+			if (!(event.buttons & 1)) return drop(event); // released somewhere we couldn't see
+			var moved = event.clientX - drag.x;
+			if (!dragged && Math.abs(moved) < 5) return;
+			if (!dragged) {
+				dragged = true;
+				shots.classList.add('dragging', 'unsnapped');
+				shots.setPointerCapture(event.pointerId); // keep following outside the frame
+			}
+			shots.scrollLeft = drag.left - moved;
+		});
+		function drop(event) {
+			if (!drag) return;
+			var width = shots.clientWidth;
+			var moved = event.clientX - drag.x;
+			var from = Math.round(drag.left / width);
+			drag = null;
+			if (!dragged) return;
+			settling = Math.abs(moved) > width / 8 ? from - Math.sign(moved) : from;
+			settling = Math.max(0, Math.min(dots.length - 1, settling));
+			shots.classList.remove('dragging');
+			show(settling);
+			setTimeout(resnap, 1000, true); // in case the glide never reports finishing
+		}
+		// Snapping comes back only once the glide has arrived, or it would jump.
+		function resnap(force) {
+			if (drag) return;
+			if (force === true || Math.abs(shots.scrollLeft - settling * shots.clientWidth) < 2) {
+				shots.classList.remove('unsnapped');
+			}
+		}
+		shots.addEventListener('pointerup', drop);
+		shots.addEventListener('pointercancel', drop);
+		shots.addEventListener('scrollend', resnap);
+
+		// A plain click or tap moves on to the next screenshot.
+		shots.addEventListener('click', function () {
+			if (dragged) dragged = false;
+			else show((current + 1) % dots.length);
+		});
+
+		// Release everything that was waiting on the first screenshot.
+		function ready() { document.documentElement.classList.add('ready'); glow(); }
+		if (images[0].complete) {
+			ready();
+		} else {
+			images[0].addEventListener('load', ready);
+			images[0].addEventListener('error', ready);
+		}
+	})();
+</script>
+</body>
+</html>

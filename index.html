@@ -128,9 +128,9 @@
 		position: relative;
 		width: 100%;
 		cursor: grab;
+		-webkit-tap-highlight-color: transparent;
 	}
 	.gallery.dragging { cursor: grabbing; }
-	.js .gallery, .js .shots { touch-action: pan-y pinch-zoom; }
 	.shots {
 		--mask:
 			linear-gradient(to right, var(--ease)) left / var(--fade) 100% no-repeat,
@@ -146,6 +146,7 @@
 		scroll-padding-inline: var(--reach);
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
+		touch-action: manipulation;
 		-webkit-mask: var(--mask);
 		mask: var(--mask);
 		pointer-events: none;
@@ -260,7 +261,7 @@
 		.dots button { width: 20px; }
 	}
 	@media (pointer: coarse) {
-		.js .shots { overflow-x: hidden; }
+		.shots { pointer-events: auto; }
 		.dots { pointer-events: none; }
 	}
 	.dots button:not([aria-current]):hover { color: var(--dim); }
@@ -459,28 +460,44 @@
 		let aim = 0;
 
 		let pitch;
-		function measure() { pitch = shots.firstElementChild.offsetWidth + parseFloat(getComputedStyle(shots).columnGap); }
+		function measure() { pitch = shots.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(shots).columnGap); }
 		measure();
 		addEventListener('resize', measure);
 
 		function warm(i) { if (images[i]) images[i].loading = 'eager'; }
 
 		let glide = 0;
+		let gliding = false;
+		let drag = null;
+		let dragged = false;
+		let placed = 0;
+		let strayed = 0;
+		function place(left) {
+			shots.scrollLeft = left;
+			placed = shots.scrollLeft;
+		}
+		function halt() {
+			glide++;
+			gliding = false;
+		}
 		function show(i) {
+			halt();
 			const from = shots.scrollLeft;
 			const to = i * pitch;
 			const length = 200 + 120 * Math.min(3, Math.abs(to - from) / pitch);
-			const mine = ++glide;
+			const mine = glide;
 			let began;
 			aim = i;
+			gliding = true;
 			warm(i);
 			shots.classList.add('unsnapped');
 			requestAnimationFrame(function step(now) {
 				if (mine !== glide) return;
 				began = began || now;
 				const t = Math.min(1, (now - began) / length);
-				shots.scrollLeft = from + (to - from) * (1 - Math.pow(1 - t, 3));
+				place(from + (to - from) * (1 - Math.pow(1 - t, 3)));
 				if (t < 1) return requestAnimationFrame(step);
+				gliding = false;
 				shots.classList.remove('unsnapped');
 				sync();
 			});
@@ -507,13 +524,19 @@
 		}
 
 		function sync() {
-			const i = Math.round(shots.scrollLeft / pitch);
-			frame.style.setProperty('--travel', Math.abs(shots.scrollLeft - i * pitch).toFixed(1) + 'px');
-			if (i === current || !dots[i]) return;
+			const left = shots.scrollLeft;
+			if (Math.abs(left - placed) > 1) {
+				strayed = performance.now();
+				if (!gliding && !drag) shots.classList.remove('unsnapped');
+			}
+			const i = Math.round(left / pitch);
+			frame.style.setProperty('--travel', Math.abs(left - i * pitch).toFixed(1) + 'px');
+			if (!dots[i]) return;
+			if (!shots.classList.contains('unsnapped')) aim = i;
+			if (i === current) return;
 			dots[current].removeAttribute('aria-current');
 			dots[i].setAttribute('aria-current', 'true');
 			current = i;
-			if (!shots.classList.contains('unsnapped')) aim = i;
 			warm(i + 1);
 			glow();
 		}
@@ -522,95 +545,81 @@
 		shots.addEventListener('load', glow, true);
 		addEventListener('load', () => warm(1));
 
-		let drag = null;
-		let dragged = false;
-		let tapped = -Infinity;
-
-		function press(point, touch) {
-			drag = { x: point.clientX, y: point.clientY, left: shots.scrollLeft, touch };
-			dragged = false;
-		}
-		function pull(point) {
-			const moved = point.clientX - drag.x;
-			if (!dragged) {
-				if (Math.abs(moved) < 5) return;
-				dragged = true;
-				glide++;
-				frame.classList.add('dragging');
-				shots.classList.add('unsnapped');
-			}
-			shots.scrollLeft = drag.left - moved;
-		}
-		function drop(point, cancelled) {
+		let mouse = false;
+		function drop(event) {
 			if (!drag) return;
-			const moved = point.clientX - drag.x;
+			const moved = event.clientX - drag.x;
 			const from = Math.round(drag.left / pitch);
-			const far = !cancelled && Math.abs(moved) > pitch / 8;
-			const to = far ? from - Math.sign(moved) : from;
+			const far = event.type !== 'pointercancel' && Math.abs(moved) > pitch / 8;
 			drag = null;
 			if (!dragged) return;
 			frame.classList.remove('dragging');
-			show(Math.max(0, Math.min(images.length - 1, to)));
+			show(Math.max(0, Math.min(images.length - 1, far ? from - Math.sign(moved) : from)));
 		}
-		function next() { show((aim + 1) % images.length); }
-
 		frame.addEventListener('pointerdown', (event) => {
-			if (event.pointerType !== 'touch' && event.button === 0) press(event, false);
+			mouse = event.pointerType === 'mouse';
+			if (!mouse || event.button !== 0) return;
+			drag = { x: event.clientX, left: shots.scrollLeft };
+			dragged = false;
 		});
 		frame.addEventListener('pointermove', (event) => {
-			if (!drag || drag.touch) return;
+			if (!drag) return;
 			if (!(event.buttons & 1)) return drop(event);
-			const before = dragged;
-			pull(event);
-			if (dragged && !before) {
+			const moved = event.clientX - drag.x;
+			if (!dragged) {
+				if (Math.abs(moved) < 5) return;
+				dragged = true;
+				halt();
+				frame.classList.add('dragging');
+				shots.classList.add('unsnapped');
 				try { frame.setPointerCapture(event.pointerId); } catch (error) {}
 			}
+			place(drag.left - moved);
 		});
-		frame.addEventListener('pointerup', (event) => {
-			if (drag && !drag.touch) drop(event);
-		});
-		frame.addEventListener('pointercancel', (event) => {
-			if (drag && !drag.touch) drop(event, true);
-		});
+		frame.addEventListener('pointerup', drop);
+		frame.addEventListener('pointercancel', drop);
 
-		frame.addEventListener('touchstart', (event) => {
-			if (event.touches.length === 1) press(event.touches[0], true);
-			else drop(event.touches[0], true);
-		}, { passive: true });
-		frame.addEventListener('touchmove', (event) => {
-			if (!drag || !drag.touch) return;
-			const point = event.touches[0];
-			if (event.touches.length > 1) return drop(point, true);
-			if (!drag.ours) {
-				const run = Math.abs(point.clientX - drag.x);
-				const rise = Math.abs(point.clientY - drag.y);
-				if (!run && !rise) return;
-				if (rise >= run || !event.cancelable) {
-					drag = null;
+		let finger = null;
+		let watch = 0;
+		function settle() {
+			const mine = ++watch;
+			let last;
+			let since;
+			requestAnimationFrame(function check(now) {
+				if (mine !== watch || gliding || drag) return;
+				const left = shots.scrollLeft;
+				if (left !== last) {
+					last = left;
+					since = now;
+				} else if (now - since > 120) {
+					const i = Math.round(left / pitch);
+					if (shots.classList.contains('unsnapped')) show(aim);
+					else if (dots[i] && Math.abs(left - i * pitch) > 2) show(i);
 					return;
 				}
-				drag.ours = true;
-			}
-			if (event.cancelable) event.preventDefault();
-			pull(point);
-		}, { passive: false });
-		frame.addEventListener('touchend', (event) => {
-			if (!drag || !drag.touch) return;
-			const point = event.changedTouches[0];
-			const still = !dragged && Math.hypot(point.clientX - drag.x, point.clientY - drag.y) < 10;
-			drop(point);
-			if (still) {
-				tapped = event.timeStamp;
-				next();
-			}
-		});
-		frame.addEventListener('touchcancel', (event) => {
-			if (drag && drag.touch) drop(event.changedTouches[0], true);
-		});
+				requestAnimationFrame(check);
+			});
+		}
+		function lift(event) {
+			if (!event.touches.length) settle();
+		}
+		shots.addEventListener('touchstart', (event) => {
+			const touch = event.touches[0];
+			finger = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+			watch++;
+		}, { passive: true });
+		shots.addEventListener('touchmove', (event) => {
+			if (!finger || !gliding) return;
+			const touch = event.touches[0];
+			const run = Math.abs(touch.clientX - finger.x);
+			if (run > 4 && run > Math.abs(touch.clientY - finger.y)) halt();
+		}, { passive: true });
+		shots.addEventListener('touchend', lift, { passive: true });
+		shots.addEventListener('touchcancel', lift, { passive: true });
 
 		frame.addEventListener('click', (event) => {
 			if (dragged) dragged = false;
-			else if (event.timeStamp - tapped > 700) next();
+			else if (event.target !== shots && (mouse || performance.now() - strayed > 100)) show((aim + 1) % images.length);
 		});
 
 		function ready() {

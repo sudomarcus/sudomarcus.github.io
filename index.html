@@ -119,9 +119,9 @@
 	footer { margin-top: var(--u); padding: var(--u) 0 calc(2 * var(--u)); border-top: 1px solid var(--line); }
 
 	.gallery {
-		--reach: clamp(var(--u), (100vw - 45rem) / 2, 12 * var(--u));
+		--reach: clamp(var(--u), (100vw - 45rem) / 2, 9 * var(--u));
 		--fifth: min(9rem, 20vw - .4 * var(--u));
-		--inward: min(2 * var(--travel, 0px), var(--fifth), 12 * var(--u) - var(--reach));
+		--inward: min(2 * var(--travel, 0px), .7 * var(--fifth), 9 * var(--u) - var(--reach));
 		--fade: calc(var(--reach) + var(--inward));
 		--room: calc(6 * var(--u));
 		--gap: var(--reach);
@@ -231,11 +231,11 @@
 		100% { --out-l: var(--pitch); --out-r: 0px; }
 	}
 	@keyframes turn {
-		0% { transform: perspective(60rem) rotateY(20deg) scale(.86); opacity: 0; }
+		0% { transform: perspective(60rem) rotateY(28deg) scale(.82); opacity: 0; }
 		14% { opacity: .7; }
 		50% { transform: perspective(60rem) rotateY(0deg) scale(1); opacity: 1; }
 		86% { opacity: .7; }
-		100% { transform: perspective(60rem) rotateY(-20deg) scale(.86); opacity: 0; }
+		100% { transform: perspective(60rem) rotateY(-28deg) scale(.82); opacity: 0; }
 	}
 	@keyframes light {
 		0%, 100% { opacity: 0; }

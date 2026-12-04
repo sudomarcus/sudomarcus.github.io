@@ -206,6 +206,7 @@
 		.gallery {
 			--gap: min(var(--reach) / 2, 3 * var(--u));
 			--pitch: calc(5 * var(--fifth) + var(--gap));
+			--depth: calc(20 / 3 * var(--fifth));
 		}
 		.shots picture {
 			view-timeline: --slide inline;
@@ -231,11 +232,11 @@
 		100% { --out-l: var(--pitch); --out-r: 0px; }
 	}
 	@keyframes turn {
-		0% { transform: perspective(60rem) rotateY(28deg) scale(.82); opacity: 0; }
+		0% { transform: perspective(var(--depth)) rotateY(28deg) scale(.82); opacity: 0; }
 		14% { opacity: .7; }
-		50% { transform: perspective(60rem) rotateY(0deg) scale(1); opacity: 1; }
+		50% { transform: perspective(var(--depth)) rotateY(0deg) scale(1); opacity: 1; }
 		86% { opacity: .7; }
-		100% { transform: perspective(60rem) rotateY(-28deg) scale(.82); opacity: 0; }
+		100% { transform: perspective(var(--depth)) rotateY(-28deg) scale(.82); opacity: 0; }
 	}
 	@keyframes light {
 		0%, 100% { opacity: 0; }
